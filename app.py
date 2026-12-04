@@ -4,7 +4,9 @@ import os
 import html
 import re
 import base64
+import io
 from urllib.parse import quote
+from PIL import Image, ImageDraw, ImageFont
 import streamlit.components.v1 as components
 
 st.set_page_config(page_title="AFTERIMAGE.", page_icon="✳", layout="wide")
@@ -57,9 +59,9 @@ def landing():
         min-height:46px!important;font:10px 'DM Sans',sans-serif!important;letter-spacing:2px!important;transition:all .25s ease!important}
       .st-key-landing_my_studio button:hover,.st-key-landing_exhibitions button:hover{background:#f3d72d!important;
         color:#080808!important;border-color:#f3d72d!important;transform:translateY(-2px)}
-      .landing-hero{height:820px;position:relative;overflow:hidden;background:#050505;color:#eee}
+      .landing-hero{height:900px;position:relative;overflow:hidden;background:#050505;color:#eee}
       .landing-hero .flower{position:absolute;inset:0;background-image:linear-gradient(90deg,#050505 0%,rgba(5,5,5,.96) 18%,rgba(5,5,5,.30) 58%,rgba(5,5,5,.08) 100%),url('__FLOWER__');
-        background-size:100% 100%, auto 100%;background-position:center, right center;background-repeat:no-repeat;opacity:.92}
+        background-size:100% 100%, contain;background-position:center, right center;background-repeat:no-repeat;opacity:.92}
       @keyframes landingPetal{from{transform:scale(1)}to{transform:scale(1.035)}}
       .landing-hero-copy{position:absolute;left:8%;top:49%;transform:translateY(-50%);z-index:2;width:65%}
       .landing-eyebrow{display:flex;align-items:center;gap:22px;font:10px 'DM Sans',sans-serif;letter-spacing:3.5px;color:#ddd}
@@ -101,7 +103,7 @@ def landing():
     <style>
       *{{box-sizing:border-box}}html,body{{margin:0;width:100%;height:100%;overflow:hidden;background:#050505}}
       .landing-hero{{height:820px;position:relative;overflow:hidden;background:#050505;color:#eee}}
-      .flower{{position:absolute;inset:0;background-image:linear-gradient(90deg,#050505 0%,rgba(5,5,5,.96) 18%,rgba(5,5,5,.30) 58%,rgba(5,5,5,.08) 100%),url('{FLOWER}');background-size:100% 100%, auto 100%;background-position:center, right center;background-repeat:no-repeat;opacity:.92}}
+      .flower{{position:absolute;inset:0;background-image:linear-gradient(90deg,#050505 0%,rgba(5,5,5,.96) 18%,rgba(5,5,5,.30) 58%,rgba(5,5,5,.08) 100%),url('{FLOWER}');background-size:100% 100%, contain;background-position:center, right center;background-repeat:no-repeat;opacity:.92}}
       @keyframes landingPetal{{from{{transform:scale(1)}}to{{transform:scale(1.035)}}}}
       .landing-hero-copy{{position:absolute;left:8%;top:49%;transform:translateY(-50%);z-index:2;width:65%}}
       .landing-eyebrow{{display:flex;align-items:center;gap:22px;font:10px 'DM Sans',sans-serif;letter-spacing:3.5px;color:#ddd}}
@@ -121,9 +123,32 @@ def landing():
       <div class="landing-title">AFTERIMAGE.</div><div class="landing-tag">YOUR ART. YOUR WORLD.</div>
       <div class="landing-desc">AN EXHIBITION THAT STAYS WITH YOU.<br>CREATE, EXHIBIT, AND SHARE<br>YOUR OWN ARTISTIC SPACE.</div></section>
     </main></body></html>"""
-    components.html(hero, height=820, scrolling=False)
+    components.html(hero, height=900, scrolling=False)
 
-    st.markdown('<div class="landing-cta-label">ENTER AFTERIMAGE.　/　CHOOSE YOUR SPACE</div>', unsafe_allow_html=True)
+    st.markdown("""
+    <style>
+      .landing-story{min-height:820px;background:#090909;color:#e8e5dc;padding:12vh 8% 10vh;display:flex;flex-direction:column;justify-content:center;position:relative;border-top:1px solid #242424}
+      .landing-story .kicker{font:9px 'DM Sans',sans-serif;letter-spacing:3px;color:#d7c23b}
+      .landing-story h2{font:300 clamp(42px,6vw,78px)/1.02 'Barlow Condensed',sans-serif;color:#f3d72d;margin:28px 0;max-width:850px}
+      .landing-story p{font:13px/2.1 'DM Sans',sans-serif;color:#aaa;max-width:660px;letter-spacing:.5px}
+      .landing-story .story-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:30px;margin-top:65px;border-top:1px solid #333;padding-top:24px}
+      .landing-story .story-grid b{display:block;font:11px 'DM Sans',sans-serif;letter-spacing:2px;color:#e5d34b;margin-bottom:12px}
+      .landing-story .story-grid span{font:11px/1.8 'DM Sans',sans-serif;color:#888}
+      @media(max-width:760px){.landing-story{min-height:720px;padding:80px 7%}.landing-story .story-grid{grid-template-columns:1fr;gap:20px}}
+    </style>
+    <section class="landing-story">
+      <div class="kicker">02　/　A SPACE FOR YOUR WORKS</div>
+      <h2>YOUR WORKS DESERVE<br>A WORLD OF THEIR OWN.</h2>
+      <p>AFTERIMAGE.는 복잡한 디자인 기술이나 웹사이트 제작 지식 없이도 나만의 온라인 전시와 포트폴리오를 만들 수 있는 공간입니다. 작품을 업로드하고 분위기를 선택해 당신만의 시각적 이야기를 완성해 보세요.</p>
+      <div class="story-grid">
+        <div><b>01 / COLLECT</b><span>흩어져 있던 창작물을 한곳에 모으고 기록합니다.</span></div>
+        <div><b>02 / CURATE</b><span>작품에 어울리는 색감과 전시 콘셉트를 선택합니다.</span></div>
+        <div><b>03 / EXHIBIT</b><span>나만의 전시 페이지를 완성하고 다른 사람과 공유합니다.</span></div>
+      </div>
+    </section>
+    """, unsafe_allow_html=True)
+
+    st.markdown('<div class="landing-cta-label">03　/　ENTER AFTERIMAGE.　·　CHOOSE YOUR SPACE</div>', unsafe_allow_html=True)
     c1, c2, _ = st.columns([1, 1, 1.15], gap="medium")
     with c1:
         if st.button("MY STUDIO　↗", key="landing_my_studio", use_container_width=True):
@@ -171,7 +196,7 @@ def about_page():
     """, unsafe_allow_html=True)
 
     steps = [("01", "ADD YOUR WORKS", "MY STUDIO에서 작품 이미지와 제목, 작가명, 설명을 등록합니다."),
-             ("02", "CHOOSE A MOOD", "다섯 가지 전시 컨셉 중 작품에 어울리는 분위기를 선택합니다."),
+             ("02", "CHOOSE A MOOD", "네 가지 전시 컨셉 중 작품에 어울리는 분위기를 선택합니다."),
              ("03", "CURATE", "전시에 포함할 작품을 고르고 전시 제목과 소개를 작성합니다."),
              ("04", "PREVIEW & SAVE", "미리보기로 확인한 뒤 저장하면 EXPLORE에서 관람할 수 있습니다.")]
     cols = st.columns(4, gap="small")
@@ -179,13 +204,12 @@ def about_page():
         with col:
             st.markdown(f'<div class="about-step"><b>{num}</b><strong style="font:10px DM Sans,sans-serif;letter-spacing:1px;color:#333">{title}</strong><br><span>{desc}</span></div>', unsafe_allow_html=True)
 
-    st.markdown("""<section class="about-section"><div class="about-section-kicker">03　/　EXHIBITION MOODS</div><h2>FIVE WAYS TO FRAME YOUR ART.</h2><div class="about-body">작품의 분위기와 이야기에 맞춰 서로 다른 편집 디자인의 전시 공간을 선택할 수 있습니다.</div></section>""", unsafe_allow_html=True)
-    themes = [("WHITE SPACE", "#f6f5f0", "#25241f", "GLASS / FINE LINEWORK"),
-              ("BLACK BOX", "#08090b", "#f1d72d", "CHROME / DARK GLOW"),
-              ("COLOR FIELD", "#2116b8", "#f4e83a", "BOLD / ABSTRACT FORMS"),
-              ("EDITORIAL", "#e9e1d7", "#302820", "PAPER / TAPE / PRINT"),
-              ("PLAYGROUND", "#dadaff", "#28236e", "3D OBJECTS / MOTION")]
-    theme_cols = st.columns(5, gap="small")
+    st.markdown("""<section class="about-section"><div class="about-section-kicker">03　/　EXHIBITION MOODS</div><h2>FOUR WAYS TO FRAME YOUR ART.</h2><div class="about-body">작품의 분위기와 이야기에 맞춰 서로 다른 편집 디자인의 전시 공간을 선택할 수 있습니다.</div></section>""", unsafe_allow_html=True)
+    themes = [("BLACK & IVORY", "#F1EBDD", "#171715", "NEWSPAPER / PRINT"),
+              ("PINK & SKY BLUE", "#FCEAF2", "#51445D", "DIARY / PASTEL STICKERS"),
+              ("PLAYGROUND", "#1426B8", "#FFFFFF", "PIXEL / ARCADE GAME"),
+              ("PRIZM CRYSTAL", "#17171D", "#F7F4FA", "CHROME / HOLOGRAPHIC 3D")]
+    theme_cols = st.columns(4, gap="small")
     for col, (name, bg, fg, label) in zip(theme_cols, themes):
         with col:
             st.markdown(f'<div class="about-theme" style="background:{bg};color:{fg}"><small>{label}</small><strong>{name}</strong></div>', unsafe_allow_html=True)
@@ -202,9 +226,9 @@ def about_page():
                 st.caption(project.get("name", "UNTITLED"))
     else:
         sample_cols = st.columns(3, gap="small")
-        samples = [("WHITE SPACE", "#f6f5f0", "#292822", "GLASS / LINE"),
-                   ("BLACK BOX", "#090a0c", "#e8d12c", "CHROME / GLOW"),
-                   ("EDITORIAL", "#e9e1d7", "#302820", "PAPER / PRINT")]
+        samples = [("BLACK & IVORY", "#F1EBDD", "#171715", "NEWSPAPER / PRINT"),
+                   ("PINK & SKY BLUE", "#FCEAF2", "#51445D", "DIARY / PASTEL"),
+                   ("PLAYGROUND", "#1426B8", "#FFFFFF", "PIXEL / ARCADE")]
         for col, (name, bg, fg, label) in zip(sample_cols, samples):
             with col:
                 st.markdown(f'<div style="height:155px;background:{bg};color:{fg};position:relative;overflow:hidden;padding:18px;border:1px solid #ccc"><div style="font:9px DM Sans,sans-serif;letter-spacing:2px">{label}</div><div style="font:27px Barlow Condensed,sans-serif;margin-top:62px">{name}</div><div style="position:absolute;width:90px;height:90px;border:1px solid currentColor;border-radius:50%;right:15px;top:38px;opacity:.35"></div></div>', unsafe_allow_html=True)
@@ -361,30 +385,25 @@ def image_as_data_uri(path):
 
 
 THEMES = {
-    "WHITE SPACE": {
-        "subtitle": "QUIET / MINIMAL / OPEN",
-        "bg": "#F6F5F0", "fg": "#24231F", "accent": "#D7BE28",
-        "font": "Georgia, serif", "mode": "white"
+    "BLACK & IVORY": {
+        "subtitle": "ARCHIVE / NEWSPAPER / TYPOGRAPHY",
+        "bg": "#F1EBDD", "fg": "#171715", "accent": "#8B8171",
+        "font": "Georgia, serif", "mode": "newspaper"
     },
-    "BLACK BOX": {
-        "subtitle": "DARK / IMMERSIVE / FOCUSED",
-        "bg": "#090A0C", "fg": "#F1F0EC", "accent": "#E8D12C",
-        "font": "Arial, sans-serif", "mode": "black"
-    },
-    "COLOR FIELD": {
-        "subtitle": "BOLD / COLORFUL / UNEXPECTED",
-        "bg": "#2116B8", "fg": "#FFFFFF", "accent": "#F4E83A",
-        "font": "Arial Black, Arial, sans-serif", "mode": "color"
-    },
-    "EDITORIAL": {
-        "subtitle": "PRINT / TYPE / COMPOSITION",
-        "bg": "#E9E1D7", "fg": "#302820", "accent": "#B99B37",
-        "font": "Georgia, serif", "mode": "editorial"
+    "PINK & SKY BLUE": {
+        "subtitle": "DIARY / PASTEL / STICKERS",
+        "bg": "#FCEAF2", "fg": "#51445D", "accent": "#9BCFE7",
+        "font": "Georgia, serif", "mode": "diary"
     },
     "PLAYGROUND": {
-        "subtitle": "PLAYFUL / EXPERIMENTAL / DIGITAL",
-        "bg": "#DAD9FF", "fg": "#191A36", "accent": "#F1D92F",
-        "font": "Arial, sans-serif", "mode": "play"
+        "subtitle": "PIXEL GAME / ARCADE / PRIMARY COLORS",
+        "bg": "#1426B8", "fg": "#FFFFFF", "accent": "#FFE43B",
+        "font": "Arial Black, Arial, sans-serif", "mode": "pixel"
+    },
+    "PRIZM CRYSTAL": {
+        "subtitle": "CHROME / HOLOGRAPHIC / 3D ORBIT",
+        "bg": "#17171D", "fg": "#F7F4FA", "accent": "#B8E9F5",
+        "font": "Arial, sans-serif", "mode": "prizm"
     },
 }
 
@@ -490,7 +509,7 @@ def studio_page():
                         st.session_state.selected_project_id = project.get("id")
                         st.session_state.selected_project = project.get("name")
                         st.session_state.selected_project_snapshot = project
-                        st.session_state.selected_exhibition_theme = "WHITE SPACE"
+                        st.session_state.selected_exhibition_theme = "BLACK & IVORY"
                         st.session_state.project_detail_return = "studio"
                         st.session_state.page = "project_detail"
                         st.rerun()
@@ -511,10 +530,10 @@ def studio_page():
             cols = st.columns(2, gap="large")
             for col, exhibition in zip(cols, saved_exhibitions[start:start+2]):
                 with col:
-                    theme = THEMES.get(exhibition.get("theme", "WHITE SPACE"), THEMES["WHITE SPACE"])
+                    theme = THEMES.get(exhibition.get("theme", "BLACK & IVORY"), THEMES["BLACK & IVORY"])
                     st.markdown(
                         f'<div style="background:{theme["bg"]};color:{theme["fg"]};padding:22px;border:1px solid #ddd;min-height:145px">'
-                        f'<div style="font:9px Arial;letter-spacing:2px;color:{theme["accent"]}">{html.escape(exhibition.get("theme","WHITE SPACE"))}　/　DIGITAL EXHIBITION</div>'
+                        f'<div style="font:9px Arial;letter-spacing:2px;color:{theme["accent"]}">{html.escape(exhibition.get("theme","BLACK & IVORY"))}　/　DIGITAL EXHIBITION</div>'
                         f'<div style="font:28px {theme["font"]};margin:14px 0 5px">{html.escape(exhibition.get("title","UNTITLED"))}</div>'
                         f'<div style="font:10px Arial;opacity:.7">{html.escape(exhibition.get("artist","ARTIST"))}　·　{len(exhibition.get("project_names",[]))} WORKS</div>'
                         f'</div>', unsafe_allow_html=True
@@ -582,7 +601,7 @@ def new_project_page():
 
 def project_detail_page():
     apply_light_page_style()
-    detail_theme = THEMES.get(st.session_state.get("selected_exhibition_theme", "WHITE SPACE"), THEMES["WHITE SPACE"])
+    detail_theme = THEMES.get(st.session_state.get("selected_exhibition_theme", "WHITE SPACE"), THEMES["BLACK & IVORY"])
     st.markdown(f"""<style>
       html, body, [data-testid=\"stAppViewContainer\"], .block-container {{background:{detail_theme['bg']} !important;color:{detail_theme['fg']} !important;}}
       [data-testid=\"stHeader\"] {{background:{detail_theme['bg']} !important;}}
@@ -683,9 +702,9 @@ def exhibition_builder_page():
 
     st.markdown('<div class="builder-section">02. CHOOSE A CONCEPT</div><div class="builder-note">컨셉에 따라 콜라주 배치, 타이포그래피, 배경과 작품 상세 화면이 자동으로 달라집니다.</div>', unsafe_allow_html=True)
     theme_names = list(THEMES.keys())
-    if "ex_theme" not in st.session_state:
-        st.session_state.ex_theme = "WHITE SPACE"
-    theme_cols = st.columns(5, gap="small")
+    if st.session_state.get("ex_theme") not in THEMES:
+        st.session_state.ex_theme = "BLACK & IVORY"
+    theme_cols = st.columns(4, gap="small")
     for col, theme_name in zip(theme_cols, theme_names):
         theme = THEMES[theme_name]
         with col:
@@ -757,8 +776,8 @@ def get_exhibition_projects(exhibition):
 
 def make_exhibition_html(exhibition, selected, interactive=False):
     """컨셉별 편집 디자인으로 전시를 렌더링한다."""
-    theme_name = exhibition.get("theme", "WHITE SPACE")
-    theme = THEMES.get(theme_name, THEMES["WHITE SPACE"])
+    theme_name = exhibition.get("theme", "BLACK & IVORY")
+    theme = THEMES.get(theme_name, THEMES["BLACK & IVORY"])
     bg, fg, accent, font = theme["bg"], theme["fg"], theme["accent"], theme["font"]
     safe_title = html.escape(exhibition.get("title", "UNTITLED"))
     safe_artist = html.escape(exhibition.get("artist", "ARTIST"))
@@ -992,30 +1011,203 @@ def render_exhibition_in_parent(page_html):
     components.html(page_html, height=900, scrolling=True)
 
 
+def _exhibition_export_png(exhibition, selected):
+    """Create a shareable poster image of the current exhibition."""
+    theme = THEMES.get(exhibition.get("theme", "BLACK & IVORY"), THEMES["BLACK & IVORY"])
+    width = 1800
+    cols = min(3, max(1, len(selected)))
+    rows = max(1, (len(selected) + cols - 1) // cols)
+    height = max(1200, 330 + rows * 610 + 140)
+    bg = theme["bg"]
+    rgb = tuple(int(bg[i:i+2], 16) for i in (1, 3, 5))
+    canvas = Image.new("RGB", (width, height), rgb)
+    draw = ImageDraw.Draw(canvas)
+    try:
+        title_font = ImageFont.truetype("DejaVuSerif.ttf", 76)
+        small_font = ImageFont.truetype("DejaVuSans.ttf", 24)
+    except OSError:
+        title_font = ImageFont.load_default(); small_font = ImageFont.load_default()
+    fg = theme["fg"]
+    draw.text((90, 70), "AFTERIMAGE.  /  DIGITAL EXHIBITION", fill=fg, font=small_font)
+    draw.text((90, 135), str(exhibition.get("title", "UNTITLED"))[:34], fill=fg, font=title_font)
+    draw.text((95, 245), str(exhibition.get("artist", "ARTIST")) + "   ·   " + theme["subtitle"], fill=fg, font=small_font)
+    gap, margin, top = 24, 90, 330
+    cell_w = (width - 2*margin - gap*(cols-1)) // cols
+    cell_h = 570
+    for idx, project in enumerate(selected):
+        row, col = divmod(idx, cols)
+        x, y = margin + col*(cell_w+gap), top + row*min(610, cell_h+35)
+        try:
+            raw = project.get("image_data", "")
+            if raw.startswith("data:"):
+                raw = raw.split(",", 1)[1]
+                import base64 as _b64
+                im = Image.open(io.BytesIO(_b64.b64decode(raw))).convert("RGB")
+            else:
+                im = Image.open(project.get("image_path", "")).convert("RGB")
+            im.thumbnail((cell_w, cell_h))
+            frame = Image.new("RGB", (cell_w, cell_h), (225, 225, 225))
+            frame.paste(im, ((cell_w-im.width)//2, (cell_h-im.height)//2))
+            canvas.paste(frame, (x, y))
+        except Exception:
+            draw.rectangle((x, y, x+cell_w, y+cell_h), outline=fg, width=2)
+        draw.text((x, y+cell_h+8), str(project.get("name", "UNTITLED"))[:42], fill=fg, font=small_font)
+    draw.text((90, 1145), "DESIGNED & DEVELOPED BY SUAH.   /   AFTERIMAGE.", fill=fg, font=small_font)
+    out = io.BytesIO(); canvas.save(out, format="PNG")
+    return out.getvalue()
+
+
+def _render_prizm_orbit(selected):
+    """A small isolated visual component: pointer-drag rotates the 3D image ring; app routing stays native."""
+    cards = []
+    for project in selected[:10]:
+        uri = project.get("image_data", "") or image_as_data_uri(project.get("image_path", ""))
+        if uri:
+            cards.append(f'<div class="orbit-card"><img src="{uri}" alt="artwork"></div>')
+    if not cards:
+        return
+    count = len(cards)
+    first_uri = selected[0].get("image_data", "") or image_as_data_uri(selected[0].get("image_path", ""))
+    last_uri = selected[-1].get("image_data", "") or image_as_data_uri(selected[-1].get("image_path", ""))
+    top_bottom = (f'<img class="fixed-photo fixed-top" src="{first_uri}" alt="top artwork">' if first_uri else '') + (f'<img class="fixed-photo fixed-bottom" src="{last_uri}" alt="bottom artwork">' if last_uri else '')
+    orbit_html = f"""<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>
+      *{{box-sizing:border-box}}html,body{{margin:0;width:100%;height:100%;overflow:hidden;background:transparent}}
+      .scene{{height:420px;width:100%;display:flex;align-items:center;justify-content:center;perspective:1100px;cursor:grab;touch-action:pan-y;user-select:none}}
+      .scene:active{{cursor:grabbing}}.ring{{position:relative;width:170px;height:220px;transform-style:preserve-3d;will-change:transform;}}
+      .orbit-card{{position:absolute;inset:0;width:170px;height:220px;padding:8px;border:1px solid #d6eaffaa;background:linear-gradient(135deg,#ffffffbb,#9bd7ed33 45%,#e4b7df66);box-shadow:0 12px 35px #05050b77, inset 0 0 20px #fff8;backface-visibility:hidden;border-radius:8px;}}
+      .orbit-card img{{width:100%;height:100%;object-fit:cover;border-radius:4px;display:block}}
+      .float-orb{{position:absolute;width:70px;height:70px;border-radius:50%;background:radial-gradient(circle at 30% 25%,#fff 0,#d8c9ff 18%,#80d9e8 43%,#f1a9d8 65%,#777 100%);filter:drop-shadow(0 12px 15px #0008);top:18%;left:13%;animation:float 5s ease-in-out infinite alternate}}
+      .float-star{{position:absolute;right:13%;bottom:17%;font-size:55px;color:#dcecf6;text-shadow:0 5px 20px #a4cde8;animation:float 4s ease-in-out infinite alternate-reverse}}
+      .fixed-photo{{position:absolute;width:95px;height:110px;object-fit:cover;border:5px solid #ffffff88;box-shadow:0 12px 25px #0008;z-index:2}}
+      .fixed-top{{top:12px;left:calc(50% - 250px);transform:rotate(-9deg)}}.fixed-bottom{{bottom:18px;right:calc(50% - 255px);transform:rotate(8deg)}}
+      @keyframes float{{to{{transform:translateY(-18px) rotate(18deg)}}}}
+      .hint{{position:absolute;bottom:8px;left:0;right:0;text-align:center;color:#e8e5f2;font:10px Arial;letter-spacing:2px;opacity:.75}}
+    </style></head><body><div class="scene" id="scene">{top_bottom}<div class="float-orb"></div><div class="float-star">✧</div><div class="ring" id="ring">{''.join(cards)}</div><div class="hint">DRAG TO ROTATE　↔</div></div>
+    <script>
+      const ring=document.getElementById('ring'), scene=document.getElementById('scene');
+      const cards=[...ring.children], step=360/Math.max(1,cards.length);let angle=0,down=false,last=0;
+      cards.forEach((card,i)=>{{card.style.transform=`rotateY(${{i*step}}deg) translateZ(330px)`;}});
+      function paint(){{ring.style.transform=`rotateY(${{angle}}deg)`;}}
+      scene.addEventListener('pointerdown',e=>{{down=true;last=e.clientX;scene.setPointerCapture(e.pointerId)}});
+      scene.addEventListener('pointermove',e=>{{if(!down)return;angle+=(e.clientX-last)*.55;last=e.clientX;paint()}});
+      scene.addEventListener('pointerup',()=>down=false);scene.addEventListener('pointercancel',()=>down=false);paint();
+    </script></body></html>"""
+    components.html(orbit_html, height=430, scrolling=False)
+
+
+def _render_native_exhibition(exhibition, selected, preview=False):
+    """Render exhibitions in the Streamlit page so every artwork and exit is a native button."""
+    theme_name = exhibition.get("theme", "BLACK & IVORY")
+    legacy_theme_map = {"WHITE SPACE": "BLACK & IVORY", "BLACK BOX": "PRIZM CRYSTAL", "COLOR FIELD": "PLAYGROUND", "EDITORIAL": "BLACK & IVORY"}
+    theme_name = legacy_theme_map.get(theme_name, theme_name)
+    theme = THEMES.get(theme_name, THEMES["BLACK & IVORY"])
+    mode = theme.get("mode", "newspaper")
+    st.markdown(f"""
+    <style>
+      html,body,[data-testid="stAppViewContainer"]{{background:{theme['bg']}!important;color:{theme['fg']}!important}}
+      [data-testid="stHeader"]{{background:transparent!important}}
+      .block-container{{max-width:1500px!important;padding:1.2rem 4vw 3rem!important}}
+      .ex-topline{{border-bottom:1px solid {theme['fg']}66;padding:8px 0 14px;display:flex;justify-content:space-between;font:10px Arial;letter-spacing:2px;color:{theme['fg']}}}
+      .ex-title{{font:normal clamp(38px,6vw,76px)/.98 {theme['font']};color:{theme['fg']};margin:30px 0 10px}}
+      .ex-meta{{font:11px/1.8 Arial;color:{theme['fg']};opacity:.75;max-width:680px;margin-bottom:25px}}
+      .ex-note{{padding:18px 0;border-top:1px solid {theme['fg']}55;border-bottom:1px solid {theme['fg']}55;font:italic 13px/1.8 Georgia,serif;color:{theme['fg']};margin:15px 0 28px}}
+      .st-key-ex_close button{{min-height:32px!important;width:42px!important;font-size:20px!important;border:1px solid {theme['fg']}!important;background:transparent!important;color:{theme['fg']}!important}}
+      .st-key-ex_save_png button,.st-key-ex_share_html button{{border:1px solid {theme['accent']}!important;color:{theme['fg']}!important}}
+      .st-key-ex_save_png button:hover,.st-key-ex_share_html button:hover{{background:{theme['accent']}!important;color:#171717!important}}
+      .ex-card-caption{{font:12px Georgia,serif;color:{theme['fg']};padding:7px 2px 2px}}
+      .ex-card-desc{{font:10px/1.6 Arial,sans-serif;color:{theme['fg']};opacity:.72;padding:0 2px 8px}}
+      .ex-sticker{{font-size:27px;letter-spacing:12px;opacity:.65;margin:8px 0 20px}}
+      .pixel-label{{display:inline-block;background:#ffe43b;color:#1426b8;padding:7px 12px;font:bold 11px monospace;box-shadow:4px 4px 0 #e53a35}}
+      .prizm-panel{{background:radial-gradient(ellipse at 30% 20%,#e8a9dc55,transparent 35%),radial-gradient(ellipse at 70% 75%,#73d9ed55,transparent 40%),linear-gradient(135deg,#25252d,#777783 48%,#1a1a22);border:1px solid #c7e8f4;padding:24px;color:#fff;box-shadow:inset 0 0 60px #d8c6ff33}}
+      @media(max-width:760px){{.block-container{{padding:1rem!important}}.ex-title{{font-size:42px}}}}
+    </style>
+    """, unsafe_allow_html=True)
+
+    top_left, top_right = st.columns([8, 1])
+    with top_left:
+        st.markdown(f'<div class="ex-topline"><span>AFTERIMAGE.　/　{html.escape(theme_name)}</span><span>{len(selected):02d} SELECTED WORKS</span></div>', unsafe_allow_html=True)
+    with top_right:
+        if st.button("×", key="ex_close", help="전시 화면 닫기"):
+            if preview:
+                st.session_state.page = "exhibition_builder"
+            else:
+                st.session_state.page = st.session_state.get("exhibition_return", "studio")
+            st.rerun()
+
+    st.markdown(f'<div class="ex-title">{html.escape(exhibition.get("title", "UNTITLED"))}</div><div class="ex-meta">{html.escape(exhibition.get("artist", "ARTIST"))}　/　{html.escape(theme["subtitle"])}</div>', unsafe_allow_html=True)
+    if mode == "newspaper":
+        st.markdown(f'<div class="ex-note"><b>EXHIBITION NOTE</b><br>{html.escape(exhibition.get("description", ""))}</div>', unsafe_allow_html=True)
+    elif mode == "diary":
+        st.markdown('<div class="ex-sticker">♡　✦　☁　୨୧　☆　♡</div>', unsafe_allow_html=True)
+        st.markdown(f'<div class="ex-note">dear diary,　{html.escape(exhibition.get("description", "오늘의 작품들을 기록합니다."))}</div>', unsafe_allow_html=True)
+    elif mode == "pixel":
+        st.markdown('<div class="pixel-label">★ PLAYER 01　/　LEVEL: ART</div><div class="ex-sticker">🟨　🟥　🟦　🟡　✦</div>', unsafe_allow_html=True)
+        st.markdown(f'<div class="ex-note" style="font-family:monospace">{html.escape(exhibition.get("description", "PRESS START TO VIEW"))}</div>', unsafe_allow_html=True)
+    else:
+        st.markdown('<div class="prizm-panel"><div style="letter-spacing:4px;font-size:10px">PRIZM CRYSTAL　/　HOLOGRAPHIC ORBIT</div><div style="font-size:25px;margin:10px 0">CHROME OBJECTS　·　IRIDESCENT LIGHT　·　FLOATING WORKS</div></div>', unsafe_allow_html=True)
+        _render_prizm_orbit(selected)
+
+    if mode == "newspaper":
+        st.markdown('<div style="font:10px Georgia,serif;letter-spacing:3px;border-bottom:2px solid currentColor;padding:8px 0">THE AFTERIMAGE GAZETTE　　/　　ART & CULTURE</div>', unsafe_allow_html=True)
+    elif mode == "diary":
+        st.markdown('<div style="font:11px Georgia,serif;color:#8b7395">MY LITTLE ART DIARY　✿　TODAY’S COLLECTION</div>', unsafe_allow_html=True)
+
+    if not selected:
+        st.info("전시에 등록된 작품이 없습니다.")
+    else:
+        # Render native Streamlit image buttons; no iframe or external URL navigation.
+        cols_count = 3 if mode in ("newspaper", "pixel") else 2
+        cols = st.columns(cols_count, gap="large")
+        for idx, project in enumerate(selected):
+            with cols[idx % cols_count]:
+                uri = project.get("image_data", "") or image_as_data_uri(project.get("image_path", ""))
+                if uri:
+                    st.markdown(f'<style>.st-key-artwork_open_{idx} button{{height:230px!important;width:100%!important;background-image:url("{uri}")!important;background-size:cover!important;background-position:center!important;background-repeat:no-repeat!important;border:4px solid {theme["accent"] if mode == "pixel" else theme["fg"]}55!important;border-radius:{"50%" if mode == "diary" and idx%3==0 else "2px"}!important;clip-path:{"polygon(0 8px,8px 8px,8px 0,calc(100% - 8px) 0,calc(100% - 8px) 8px,100% 8px,100% calc(100% - 8px),calc(100% - 8px) calc(100% - 8px),calc(100% - 8px) 100%,8px 100%,8px calc(100% - 8px),0 calc(100% - 8px))" if mode == "pixel" else "none"}!important;color:transparent!important;box-shadow:{"5px 5px 0 #9BCFE7" if mode == "diary" else "0 8px 24px #0002"}!important}}.st-key-artwork_open_{idx} button:hover{{filter:brightness(1.08);transform:translateY(-3px)}}</style>', unsafe_allow_html=True)
+                else:
+                    st.markdown(f'<div style="height:230px;border:1px dashed {theme["fg"]};display:grid;place-items:center">NO IMAGE</div>', unsafe_allow_html=True)
+                if st.button("OPEN WORK　↗", key=f"artwork_open_{idx}", use_container_width=True):
+                    st.session_state.selected_project_id = project.get("id")
+                    st.session_state.selected_project = project.get("name", "")
+                    st.session_state.selected_project_snapshot = project
+                    st.session_state.selected_exhibition_theme = theme_name
+                    st.session_state.project_detail_return = "exhibition_preview" if preview else "exhibition_view"
+                    st.session_state.page = "project_detail"
+                    st.rerun()
+                st.markdown(f'<div class="ex-card-caption">{idx+1:02d}　{html.escape(project.get("name", "UNTITLED"))}</div><div class="ex-card-desc">{html.escape(project.get("desc", ""))}</div>', unsafe_allow_html=True)
+                if mode == "newspaper":
+                    st.caption("ART REVIEW　/　" + str(project.get("category", "WORK")))
+                elif mode == "diary":
+                    st.caption("dear diary,　오늘의 기록 ♡")
+                elif mode == "pixel":
+                    st.caption("★ ITEM　" + str(idx+1).zfill(2))
+
+    png = _exhibition_export_png(exhibition, selected)
+    st.download_button("DOWNLOAD EXHIBITION IMAGE　↓", data=png,
+                       file_name=(re.sub(r"[^a-zA-Z0-9가-힣_-]+", "_", exhibition.get("title", "afterimage")) + ".png"),
+                       mime="image/png", key="ex_save_png", use_container_width=True)
+    share_id = exhibition.get("id", "")
+    try:
+        base_url = st.context.url.split("?", 1)[0]
+    except Exception:
+        base_url = ""
+    share_url = f"{base_url}?shared_exhibition={quote(str(share_id), safe='')}" if base_url and share_id else ""
+    if st.button("CREATE SHARE LINK　↗", key="ex_share_link", use_container_width=True):
+        st.session_state.exhibition_share_url = share_url
+    if st.session_state.get("exhibition_share_url") and st.session_state.get("exhibition_share_url") == share_url:
+        st.text_input("SHARE URL", value=share_url, help="링크를 복사해 공유하세요.")
+    st.markdown('<div style="font:10px/1.8 Arial,sans-serif;opacity:.65;margin:12px 0">전시 포스터 이미지를 저장할 수 있습니다. 공유 링크는 앱에 저장된 전시 데이터가 배포 서버에 유지되는 환경에서 사용할 수 있습니다.</div>', unsafe_allow_html=True)
+
+
 def exhibition_preview_page():
-    apply_light_page_style()
-    render_navigation("EXHIBITION BUILDER / PREVIEW")
     draft = st.session_state.get("exhibition_draft")
     if not draft:
+        apply_light_page_style(); render_navigation("EXHIBITION BUILDER / PREVIEW")
         st.warning("미리보기할 전시가 없습니다.")
         if st.button("BACK TO BUILDER"):
-            st.session_state.page = "exhibition_builder"
-            st.rerun()
+            st.session_state.page = "exhibition_builder"; st.rerun()
         return
-
     selected = get_exhibition_projects(draft)
-    page_html = make_exhibition_html(draft, selected, interactive=True)
-    render_exhibition_in_parent(page_html)
-
-    st.markdown("### SELECTED PROJECTS")
-    detail_cols = st.columns(min(3, max(1, len(selected))))
-    for col, project in zip(detail_cols, selected):
-        with col:
-            path = project.get("image_path", "")
-            if path and os.path.exists(path):
-                st.image(path, use_container_width=True)
-            st.markdown(f"**{project.get('name', '')}**")
-            st.caption(project.get("desc", ""))
+    _render_native_exhibition(draft, selected, preview=True)
 
     c1, c2 = st.columns(2)
     with c1:
@@ -1051,28 +1243,15 @@ def exhibition_view_page():
     exhibitions = load_exhibitions()
     exhibition_id = st.session_state.get("selected_exhibition_id")
     exhibition = next((e for e in exhibitions if e.get("id") == exhibition_id), None)
-
     if not exhibition:
+        apply_light_page_style()
         st.warning("전시 정보를 찾을 수 없습니다.")
         if st.button("← BACK TO MY STUDIO"):
-            st.session_state.page = "studio"
-            st.rerun()
+            st.session_state.page = "studio"; st.rerun()
         return
-
     selected = get_exhibition_projects(exhibition)
-    theme = THEMES.get(exhibition.get("theme", "WHITE SPACE"), THEMES["WHITE SPACE"])
-    # Match the Streamlit canvas to the exhibition iframe background.
-    st.markdown(f"""
-    <style>
-      html, body, [data-testid=\"stAppViewContainer\"] {{background:{theme['bg']} !important;}}
-      [data-testid=\"stHeader\"], [data-testid=\"stToolbar\"], [data-testid=\"stSidebar\"] {{display:none !important;}}
-      .block-container {{padding:0 !important;max-width:none !important;margin:0 !important;}}
-      div[data-testid=\"stIFrame\"] {{width:100% !important;margin:0 !important;padding:0 !important;background:{theme['bg']} !important;}}
-      div[data-testid=\"stIFrame\"] iframe {{width:100% !important;border:0 !important;background:{theme['bg']} !important;}}
-    </style>
-    """, unsafe_allow_html=True)
-    page_html = make_exhibition_html(exhibition, selected, interactive=True)
-    render_exhibition_in_parent(page_html)
+    _render_native_exhibition(exhibition, selected, preview=False)
+
 
 
 def explore_page():
@@ -1095,10 +1274,10 @@ def explore_page():
         cols = st.columns(2, gap="large")
         for col, exhibition in zip(cols, exhibitions[start:start+2]):
             with col:
-                theme = THEMES.get(exhibition.get("theme", "WHITE SPACE"), THEMES["WHITE SPACE"])
+                theme = THEMES.get(exhibition.get("theme", "BLACK & IVORY"), THEMES["BLACK & IVORY"])
                 st.markdown(
                     f'<div style="background:{theme["bg"]};color:{theme["fg"]};padding:25px;min-height:190px;border:1px solid #ddd">'
-                    f'<div style="font:9px Arial;letter-spacing:2px;color:{theme["accent"]}">{html.escape(exhibition.get("theme","WHITE SPACE"))}　/　ONLINE EXHIBITION</div>'
+                    f'<div style="font:9px Arial;letter-spacing:2px;color:{theme["accent"]}">{html.escape(exhibition.get("theme","BLACK & IVORY"))}　/　ONLINE EXHIBITION</div>'
                     f'<div style="font:32px {theme["font"]};margin:22px 0 8px">{html.escape(exhibition.get("title","UNTITLED"))}</div>'
                     f'<div style="font:10px Arial;opacity:.75">{html.escape(exhibition.get("artist","ARTIST"))}　·　{len(exhibition.get("project_names",[]))} WORKS</div>'
                     f'<p style="font:11px/1.7 Arial;opacity:.75">{html.escape(exhibition.get("description",""))}</p>'
@@ -1111,61 +1290,17 @@ def explore_page():
                     st.rerun()
 
 
-# ------------------------------------------------------------
-# COLLAGE ARTWORK CLICK -> EXISTING PROJECT DETAIL ROUTE
-# ------------------------------------------------------------
-# The work_id query parameter is a one-time navigation signal.
-# Always consume it immediately so an old click cannot open a detail page
-# later when the user enters a different exhibition.
+# Shared exhibition links open the saved exhibition in this same app.
 try:
-    clicked_work_id = st.query_params.get("work_id")
+    shared_exhibition_id = st.query_params.get("shared_exhibition")
 except Exception:
-    clicked_work_id = None
-
-if clicked_work_id:
+    shared_exhibition_id = None
+if shared_exhibition_id:
+    st.session_state.selected_exhibition_id = str(shared_exhibition_id)
+    st.session_state.exhibition_return = "explore"
+    st.session_state.page = "exhibition_view"
     try:
-        del st.query_params["work_id"]
-    except Exception:
-        pass
-
-    current_page = st.session_state.get("page")
-    if current_page in ("exhibition_view", "exhibition_preview"):
-        if current_page == "exhibition_preview":
-            current_exhibition = st.session_state.get("exhibition_draft", {}) or {}
-        else:
-            current_exhibition = next(
-                (e for e in load_exhibitions()
-                 if str(e.get("id", "")) == str(st.session_state.get("selected_exhibition_id", ""))),
-                {}
-            )
-
-        # Only allow a click to open a work that belongs to the exhibition
-        # currently being viewed. This prevents stale or unrelated IDs routing
-        # to an arbitrary project in the archive.
-        exhibition_projects = get_exhibition_projects(current_exhibition) if current_exhibition else []
-        clicked_project = next(
-            (p for p in exhibition_projects
-             if str(p.get("id", "")) == str(clicked_work_id)),
-            None
-        )
-
-        if clicked_project:
-            st.session_state.selected_project_id = clicked_project.get("id")
-            st.session_state.selected_project = clicked_project.get("name", "")
-            st.session_state.selected_project_snapshot = clicked_project
-            st.session_state.selected_exhibition_theme = current_exhibition.get("theme", "WHITE SPACE")
-            st.session_state.project_detail_return = current_page
-            st.session_state.page = "project_detail"
-            st.rerun()
-
-try:
-    close_exhibition = st.query_params.get("close_exhibition")
-except Exception:
-    close_exhibition = None
-if close_exhibition:
-    st.session_state.page = "studio"
-    try:
-        del st.query_params["close_exhibition"]
+        del st.query_params["shared_exhibition"]
     except Exception:
         pass
     st.rerun()
