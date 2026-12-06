@@ -1122,7 +1122,6 @@ def _render_prizm_orbit(selected):
         animation:cardFloat var(--duration) ease-in-out var(--delay) infinite alternate;
         will-change:translate,rotate;overflow:hidden}}
       .space-card img{{display:block;width:100%;height:100%;object-fit:cover;border-radius:3px;background:#20232b}}
-      .space-card.main-art img{{object-fit:contain;background:transparent}}
       .space-card span{{position:absolute;left:10px;right:8px;bottom:5px;color:#34313c;font-size:8px;
         letter-spacing:1.05px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
       .space-card:nth-child(3n){{border-radius:3px;padding:6px 6px 20px;box-shadow:0 28px 65px #000b,0 0 30px #9de8f633}}
