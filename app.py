@@ -1085,7 +1085,8 @@ def _render_prizm_orbit(selected):
         name = html.escape(project.get("name", "ARTWORK"))
         left, top, width, height, tilt, depth, order = layouts[idx % len(layouts)]
         if idx == 0:
-            width, height = 34, 39
+            # Reduce only the main central artwork while keeping its center position.
+            left, top, width, height = 28.5, 18, 27, 31
         delay = (idx % 7) * -0.91
         duration = 6.2 + (idx % 5) * 1.25
         cards.append(
