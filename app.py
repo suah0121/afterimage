@@ -1090,7 +1090,7 @@ def _render_prizm_orbit(selected):
         delay = (idx % 7) * -0.91
         duration = 6.2 + (idx % 5) * 1.25
         cards.append(
-            f'<div class="space-card" style="--left:{left}%;--top:{top}%;--width:{width}%;--height:{height}%;'
+            f'<div class="space-card{' main-art' if idx == 0 else ''}" style="--left:{left}%;--top:{top}%;--width:{width}%;--height:{height}%;'
             f'--tilt:{tilt}deg;--depth:{depth}px;--delay:{delay}s;--duration:{duration}s;--order:{order};'
             f'--drift-x:{(-1 if idx % 2 else 1) * (8 + idx % 5 * 3)}px;--drift-y:{-11 - idx % 4 * 4}px;'
             f'--drift-r:{(-1 if idx % 2 else 1) * (1.5 + idx % 3)}deg">'
@@ -1122,6 +1122,7 @@ def _render_prizm_orbit(selected):
         animation:cardFloat var(--duration) ease-in-out var(--delay) infinite alternate;
         will-change:translate,rotate;overflow:hidden}}
       .space-card img{{display:block;width:100%;height:100%;object-fit:cover;border-radius:3px;background:#20232b}}
+      .space-card.main-art img{{object-fit:contain;background:transparent}}
       .space-card span{{position:absolute;left:10px;right:8px;bottom:5px;color:#34313c;font-size:8px;
         letter-spacing:1.05px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
       .space-card:nth-child(3n){{border-radius:3px;padding:6px 6px 20px;box-shadow:0 28px 65px #000b,0 0 30px #9de8f633}}
