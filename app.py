@@ -1060,56 +1060,124 @@ def _exhibition_export_png(exhibition, selected):
 
 
 def _render_prizm_orbit(selected):
-    """Render a continuously rotating 3D orbit controlled by pointer position (not dragging)."""
+    """PRIZM CRYSTAL: full-screen, reference-led floating 3D artwork field."""
+    # Fixed art direction keeps the collage intentional while spreading works
+    # across the entire canvas (including cropped edge placements).
+    layouts = [
+        (25, 14, 34, 39, -5, 115, 8),
+        (61, 31, 25, 31, 5, 210, 7),
+        (5, -9, 23, 38, -11, 165, 6),
+        (76, -7, 25, 33, 9, 90, 5),
+        (39, 67, 27, 31, -7, 185, 4),
+        (-5, 54, 25, 32, 8, 75, 3),
+        (84, 54, 23, 34, -8, 235, 2),
+        (43, -17, 21, 28, 12, 250, 1),
+        (12, 31, 20, 27, 7, 45, 9),
+        (65, 68, 22, 28, -10, 135, 10),
+        (31, 43, 19, 25, 10, 200, 11),
+        (88, 17, 19, 25, -6, 155, 0),
+    ]
     cards = []
-    for project in selected[:12]:
+    for idx, project in enumerate(selected[:12]):
         uri = project.get("image_data", "") or image_as_data_uri(project.get("image_path", ""))
-        if uri:
-            name = html.escape(project.get("name", "ARTWORK"))
-            cards.append(f'<div class="orbit-card"><img src="{uri}" alt="{name}"><span>{name}</span></div>')
+        if not uri:
+            continue
+        name = html.escape(project.get("name", "ARTWORK"))
+        left, top, width, height, tilt, depth, order = layouts[idx % len(layouts)]
+        if idx == 0:
+            width, height = 34, 39
+        delay = (idx % 7) * -0.91
+        duration = 6.2 + (idx % 5) * 1.25
+        cards.append(
+            f'<div class="space-card" style="--left:{left}%;--top:{top}%;--width:{width}%;--height:{height}%;'
+            f'--tilt:{tilt}deg;--depth:{depth}px;--delay:{delay}s;--duration:{duration}s;--order:{order};'
+            f'--drift-x:{(-1 if idx % 2 else 1) * (8 + idx % 5 * 3)}px;--drift-y:{-11 - idx % 4 * 4}px;'
+            f'--drift-r:{(-1 if idx % 2 else 1) * (1.5 + idx % 3)}deg">'
+            f'<img src="{uri}" alt="{name}"><span>{name}</span></div>'
+        )
     if not cards:
         st.info("전시에 표시할 작품 이미지가 없습니다.")
         return
-    first_uri = selected[0].get("image_data", "") or image_as_data_uri(selected[0].get("image_path", ""))
-    last_uri = selected[-1].get("image_data", "") or image_as_data_uri(selected[-1].get("image_path", ""))
-    top_bottom = ((f'<img class="fixed-photo fixed-top" src="{first_uri}" alt="floating artwork">' if first_uri else '') +
-                  (f'<img class="fixed-photo fixed-bottom" src="{last_uri}" alt="floating artwork">' if last_uri else ''))
-    orbit_html = f"""<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>
-      *{{box-sizing:border-box}}html,body{{margin:0;width:100%;height:100%;overflow:hidden;background:transparent}}
-      .scene{{height:590px;width:100%;position:relative;display:flex;align-items:center;justify-content:center;perspective:1450px;overflow:hidden;user-select:none}}
-      .scene:before{{content:'';position:absolute;inset:5% 8%;border-radius:50%;background:radial-gradient(ellipse,#b5dff522 0%,#d9a8e522 35%,transparent 72%);filter:blur(24px)}}
-      .ring{{position:relative;width:245px;height:315px;transform-style:preserve-3d;will-change:transform}}
-      .orbit-card{{position:absolute;inset:0;width:245px;height:315px;padding:9px 9px 28px;border:1px solid #e9f7ffcc;background:linear-gradient(145deg,#ffffffed,#a8d9e8aa 38%,#dca9d5aa 72%,#777987);box-shadow:0 18px 45px #0009,inset 0 0 22px #fff9;backface-visibility:hidden;border-radius:5px;overflow:hidden}}
-      .orbit-card img{{width:100%;height:100%;object-fit:cover;display:block;border:1px solid #ffffff99}}
-      .orbit-card span{{position:absolute;left:12px;right:12px;bottom:7px;color:#33333b;font:9px Arial,sans-serif;letter-spacing:1.4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
-      .orbit-card:first-child{{box-shadow:0 25px 70px #000b,0 0 36px #b9e9f288,inset 0 0 25px #fff}}
-      .float-object{{position:absolute;z-index:3;pointer-events:none;filter:drop-shadow(0 18px 22px #0008);animation:prizmFloat 6s ease-in-out infinite alternate}}
-      .orb-a{{width:92px;height:92px;left:calc(50% - 360px);top:20%;border-radius:50%;background:radial-gradient(circle at 28% 22%,#fff 0 7%,#d9caff 20%,#83dce9 43%,#e7a8d7 66%,#666 100%);box-shadow:inset -12px -15px 24px #24243288,inset 7px 6px 15px #fff}}
-      .orb-b{{width:68px;height:68px;right:calc(50% - 365px);bottom:19%;border-radius:24% 76% 60% 40%;background:linear-gradient(135deg,#fff,#a7e6ef 32%,#dca8e8 65%,#555);transform:rotate(28deg);animation-delay:-2s}}
-      .crystal{{position:absolute;right:calc(50% - 300px);top:17%;font-size:70px;color:#d8f5ff;text-shadow:0 0 18px #a4e7f6,0 10px 24px #0009;animation:prizmFloat 5s ease-in-out infinite alternate-reverse}}
-      .fixed-photo{{position:absolute;width:112px;height:138px;object-fit:cover;padding:7px 7px 19px;background:linear-gradient(135deg,#fff,#b9c7d1,#e7c5e3);box-shadow:0 15px 30px #0009;z-index:4;opacity:.9}}
-      .fixed-top{{top:12px;left:calc(50% - 330px);transform:rotate(-10deg)}}.fixed-bottom{{bottom:14px;right:calc(50% - 325px);transform:rotate(9deg)}}
-      @keyframes prizmFloat{{from{{translate:0 9px;rotate:-5deg}}to{{translate:0 -15px;rotate:7deg}}}}
-      .orbit-hint{{position:absolute;bottom:9px;left:0;right:0;text-align:center;color:#e7eaf4;font:10px Arial,sans-serif;letter-spacing:2.4px;text-shadow:0 2px 10px #000;opacity:.85}}
-      @media(max-width:760px){{.scene{{height:480px}}.ring{{transform:scale(.7)}}.fixed-photo{{width:72px;height:90px}}.fixed-top{{left:5%}}.fixed-bottom{{right:5%}}.orb-a{{left:5%;width:58px;height:58px}}.orb-b{{right:5%;width:45px;height:45px}}.crystal{{right:7%;font-size:45px}}}}
-    </style></head><body><div class="scene" id="scene">{top_bottom}<div class="float-object orb-a"></div><div class="float-object orb-b"></div><div class="crystal">✧</div><div class="ring" id="ring">{''.join(cards)}</div><div class="orbit-hint">MOVE CURSOR LEFT / RIGHT TO ROTATE　↔</div></div>
-    <script>
-      const scene=document.getElementById('scene'), ring=document.getElementById('ring');
-      const cards=[...ring.children], step=360/Math.max(1,cards.length);
-      let angle=0, speed=.12, targetSpeed=.12, pointerActive=false;
-      cards.forEach((card,i)=>{{card.style.transform=`rotateY(${{i*step}}deg) translateZ(390px) ${{i===0?'scale(1.16)':''}}`}});
-      scene.addEventListener('pointermove',e=>{{
-        const rect=scene.getBoundingClientRect();
-        const x=Math.max(0,Math.min(1,(e.clientX-rect.left)/rect.width));
-        // Center = slow automatic drift; left/right edges gently steer and accelerate the orbit.
-        targetSpeed=.12+(x-.5)*.72;
-        pointerActive=true;
-      }});
-      scene.addEventListener('pointerleave',()=>{{targetSpeed=.12;pointerActive=false}});
-      function tick(){{speed+=(targetSpeed-speed)*.035;angle+=speed;ring.style.transform=`rotateY(${{angle}}deg)`;requestAnimationFrame(tick)}}
-      tick();
-    </script></body></html>"""
-    components.html(orbit_html, height=600, scrolling=False)
+
+    orbit_html = f"""<!doctype html><html><head><meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1"><style>
+      *{{box-sizing:border-box}}
+      html,body{{margin:0;width:100%;height:100%;overflow:hidden;background:#08090d}}
+      body{{font-family:Arial,sans-serif}}
+      .prizm-scene{{position:relative;width:100%;height:760px;overflow:hidden;perspective:1450px;
+        background:radial-gradient(ellipse at 48% 48%,#24232d 0%,#121319 52%,#07080b 100%);
+        isolation:isolate;cursor:default}}
+      .prizm-scene:before{{content:"";position:absolute;inset:-5%;opacity:.24;pointer-events:none;
+        background-image:linear-gradient(#b8c4d51a 1px,transparent 1px),linear-gradient(90deg,#b8c4d51a 1px,transparent 1px);
+        background-size:42px 42px;transform:perspective(900px) rotateX(1deg);}}
+      .prizm-scene:after{{content:"";position:absolute;inset:0;pointer-events:none;z-index:9;
+        background:radial-gradient(ellipse at center,transparent 48%,#05060a55 100%)}}
+      .space-world{{position:absolute;inset:0;transform-style:preserve-3d;will-change:transform}}
+      .space-card{{position:absolute;left:var(--left);top:var(--top);width:var(--width);height:var(--height);
+        z-index:var(--order);padding:7px 7px 23px;border:1px solid #f4f6ffb8;border-radius:9px;
+        background:linear-gradient(145deg,#fff,#d9dce8 55%,#a9a9bb);
+        box-shadow:0 22px 55px #000a,0 0 24px #b8eaff24,inset 0 1px 5px #fff;
+        transform-style:preserve-3d;transform:translate3d(0,0,var(--depth)) rotate(var(--tilt));
+        animation:cardFloat var(--duration) ease-in-out var(--delay) infinite alternate;
+        will-change:translate,rotate;overflow:hidden}}
+      .space-card img{{display:block;width:100%;height:100%;object-fit:cover;border-radius:3px;background:#20232b}}
+      .space-card span{{position:absolute;left:10px;right:8px;bottom:5px;color:#34313c;font-size:8px;
+        letter-spacing:1.05px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
+      .space-card:nth-child(3n){{border-radius:3px;padding:6px 6px 20px;box-shadow:0 28px 65px #000b,0 0 30px #9de8f633}}
+      .space-card:nth-child(4n){{border-radius:15px 4px 13px 5px}}
+      .chrome-orb{{position:absolute;z-index:5;pointer-events:none;border-radius:50%;
+        background:radial-gradient(circle at 27% 22%,#fff 0 5%,#f7eaff 13%,#9deaf4 31%,#e9b0e4 53%,#777487 73%,#24232d 100%);
+        box-shadow:inset -13px -17px 25px #17162088,inset 6px 7px 14px #fff,0 18px 35px #0009;
+        animation:objectFloat 7.5s ease-in-out infinite alternate}}
+      .orb-one{{width:112px;height:112px;left:20%;top:39%;transform:translateZ(260px)}}
+      .orb-two{{width:72px;height:72px;right:11%;top:13%;animation-delay:-2.4s;transform:translateZ(310px)}}
+      .chrome-ribbon{{position:absolute;z-index:5;pointer-events:none;width:205px;height:76px;left:56%;top:73%;
+        border:13px solid transparent;border-radius:50%;transform:rotate(-24deg) translateZ(290px);
+        background:linear-gradient(#aaa0b7,#dffaff,#eab8e3) border-box;
+        -webkit-mask:linear-gradient(#000 0 0) padding-box,linear-gradient(#000 0 0);
+        -webkit-mask-composite:xor;mask-composite:exclude;filter:drop-shadow(0 8px 14px #0009);
+        animation:objectFloat 8.5s ease-in-out -3s infinite alternate}}
+      .crystal-star{{position:absolute;z-index:5;right:32%;bottom:12%;font-size:76px;color:#d9f6ff;
+        text-shadow:0 0 13px #a7eaff,0 0 35px #d5a8ec;transform:translateZ(330px) rotate(18deg);
+        animation:objectFloat 6.8s ease-in-out -1s infinite alternate}}
+      .prizm-label{{position:absolute;z-index:10;left:24px;top:20px;color:#e8e5f1;font-size:9px;
+        letter-spacing:2.5px;opacity:.76;text-shadow:0 2px 8px #000}}
+      .prizm-hint{{position:absolute;z-index:10;left:0;right:0;bottom:17px;text-align:center;
+        color:#e9e6f1;font-size:9px;letter-spacing:2.1px;opacity:.78;text-shadow:0 2px 8px #000}}
+      @keyframes cardFloat{{from{{translate:0 0;rotate:0deg}}to{{translate:var(--drift-x) var(--drift-y);rotate:var(--drift-r)}}}}
+      @keyframes objectFloat{{from{{translate:0 13px}}to{{translate:0 -19px}}}}
+      @media(max-width:760px){{.prizm-scene{{height:620px}}.space-card{{width:var(--mobile-width,31%)!important;height:25%!important}}
+        .space-card:nth-child(n+9){{display:none}}.orb-one{{width:68px;height:68px}}.orb-two{{width:46px;height:46px}}
+        .prizm-hint{{font-size:7px;letter-spacing:1.1px}}}}
+    </style></head><body>
+      <div class="prizm-scene" id="prizmScene">
+        <div class="prizm-label">PRIZM CRYSTAL　/　FLOATING IMAGE SPACE</div>
+        <div class="space-world" id="spaceWorld">{''.join(cards)}
+          <div class="chrome-orb orb-one"></div><div class="chrome-orb orb-two"></div>
+          <div class="chrome-ribbon"></div><div class="crystal-star">✧</div>
+        </div>
+        <div class="prizm-hint">MOVE YOUR CURSOR TO EXPLORE THE SPACE　↔</div>
+      </div>
+      <script>
+        const scene=document.getElementById('prizmScene');
+        const world=document.getElementById('spaceWorld');
+        let tx=0,ty=0,x=0,y=0;
+        scene.addEventListener('pointermove',e=>{{
+          const r=scene.getBoundingClientRect();
+          const nx=(e.clientX-r.left)/r.width;
+          const ny=(e.clientY-r.top)/r.height;
+          tx=(.5-ny)*17; ty=(nx-.5)*24;
+        }});
+        scene.addEventListener('pointerleave',()=>{{tx=0;ty=0}});
+        function animate(){{
+          x+=(tx-x)*.025; y+=(ty-y)*.025;
+          const t=performance.now()*.00004;
+          world.style.transform=`rotateX(${{x+Math.sin(t)*1.1}}deg) rotateY(${{y+Math.cos(t*.8)*1.5}}deg)`;
+          requestAnimationFrame(animate);
+        }}
+        animate();
+      </script></body></html>"""
+    components.html(orbit_html, height=770, scrolling=False)
 
 def _render_native_exhibition(exhibition, selected, preview=False):
     """Render the exhibition in Streamlit; artwork selection and close stay native and reliable."""
