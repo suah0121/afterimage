@@ -208,7 +208,7 @@ def about_page():
     themes = [("BLACK & IVORY", "#F1EBDD", "#171715", "NEWSPAPER / PRINT"),
               ("PINK & SKY BLUE", "#FCEAF2", "#51445D", "DIARY / PASTEL STICKERS"),
               ("PLAYGROUND", "#1426B8", "#FFFFFF", "PIXEL / ARCADE GAME"),
-              ("PRIZM CRYSTAL", "#17171D", "#F7F4FA", "CHROME / HOLOGRAPHIC 3D")]
+              ("PRIZM CRYSTAL", "#090A0F", "#F1F2F5", "EDITORIAL / IMAGE ARCHIVE")]
     theme_cols = st.columns(4, gap="small")
     for col, (name, bg, fg, label) in zip(theme_cols, themes):
         with col:
@@ -229,7 +229,7 @@ def about_page():
         samples = [("BLACK & IVORY", "#F1EBDD", "#171715", "NEWSPAPER / PRINT"),
                    ("PINK & SKY BLUE", "#FCEAF2", "#51445D", "DIARY / PASTEL"),
                    ("PLAYGROUND", "#1426B8", "#FFFFFF", "PIXEL / ARCADE"),
-                   ("PRIZM CRYSTAL", "#25252D", "#F7F4FA", "CHROME / 3D ORBIT")]
+                   ("PRIZM CRYSTAL", "#090A0F", "#F1F2F5", "EDITORIAL / IMAGE ARCHIVE")]
         for col, (name, bg, fg, label) in zip(sample_cols, samples):
             with col:
                 st.markdown(f'<div style="height:155px;background:{bg};color:{fg};position:relative;overflow:hidden;padding:18px;border:1px solid #ccc"><div style="font:9px DM Sans,sans-serif;letter-spacing:2px">{label}</div><div style="font:27px Barlow Condensed,sans-serif;margin-top:62px">{name}</div><div style="position:absolute;width:90px;height:90px;border:1px solid currentColor;border-radius:50%;right:15px;top:38px;opacity:.35"></div></div>', unsafe_allow_html=True)
@@ -402,9 +402,9 @@ THEMES = {
         "font": "Arial Black, Arial, sans-serif", "mode": "pixel"
     },
     "PRIZM CRYSTAL": {
-        "subtitle": "CHROME / HOLOGRAPHIC / 3D ORBIT",
-        "bg": "#17171D", "fg": "#F7F4FA", "accent": "#B8E9F5",
-        "font": "Arial, sans-serif", "mode": "prizm"
+        "subtitle": "EDITORIAL / IMAGE ARCHIVE / SELECTED WORKS",
+        "bg": "#090A0F", "fg": "#F1F2F5", "accent": "#B9D8E8",
+        "font": "Georgia, serif", "mode": "prizm"
     },
 }
 
@@ -1059,126 +1059,74 @@ def _exhibition_export_png(exhibition, selected):
     return out.getvalue()
 
 
-def _render_prizm_orbit(selected):
-    """PRIZM CRYSTAL: full-screen, reference-led floating 3D artwork field."""
-    # Fixed art direction keeps the collage intentional while spreading works
-    # across the entire canvas (including cropped edge placements).
-    layouts = [
-        (25, 14, 34, 39, -5, 115, 8),
-        (61, 31, 25, 31, 5, 210, 7),
-        (5, -9, 23, 38, -11, 165, 6),
-        (76, -7, 25, 33, 9, 90, 5),
-        (39, 67, 27, 31, -7, 185, 4),
-        (-5, 54, 25, 32, 8, 75, 3),
-        (84, 54, 23, 34, -8, 235, 2),
-        (43, -17, 21, 28, 12, 250, 1),
-        (12, 31, 20, 27, 7, 45, 9),
-        (65, 68, 22, 28, -10, 135, 10),
-        (31, 43, 19, 25, 10, 200, 11),
-        (88, 17, 19, 25, -6, 155, 0),
-    ]
-    cards = []
-    for idx, project in enumerate(selected[:12]):
-        uri = project.get("image_data", "") or image_as_data_uri(project.get("image_path", ""))
-        if not uri:
-            continue
-        name = html.escape(project.get("name", "ARTWORK"))
-        left, top, width, height, tilt, depth, order = layouts[idx % len(layouts)]
-        if idx == 0:
-            # Reduce only the main central artwork while keeping its center position.
-            left, top, width, height = 28.5, 18, 27, 31
-        delay = (idx % 7) * -0.91
-        duration = 6.2 + (idx % 5) * 1.25
-        cards.append(
-            f'<div class="space-card{' main-art' if idx == 0 else ''}" style="--left:{left}%;--top:{top}%;--width:{width}%;--height:{height}%;'
-            f'--tilt:{tilt}deg;--depth:{depth}px;--delay:{delay}s;--duration:{duration}s;--order:{order};'
-            f'--drift-x:{(-1 if idx % 2 else 1) * (8 + idx % 5 * 3)}px;--drift-y:{-11 - idx % 4 * 4}px;'
-            f'--drift-r:{(-1 if idx % 2 else 1) * (1.5 + idx % 3)}deg">'
-            f'<img src="{uri}" alt="{name}"><span>{name}</span></div>'
-        )
-    if not cards:
-        st.info("전시에 표시할 작품 이미지가 없습니다.")
+def _render_prizm_collage(selected, theme_name, preview=False):
+    """Dark editorial portfolio collage based on the user's reference layout."""
+    if not selected:
         return
 
-    orbit_html = f"""<!doctype html><html><head><meta charset="utf-8">
-    <meta name="viewport" content="width=device-width,initial-scale=1"><style>
-      *{{box-sizing:border-box}}
-      html,body{{margin:0;width:100%;height:100%;overflow:hidden;background:#08090d}}
-      body{{font-family:Arial,sans-serif}}
-      .prizm-scene{{position:relative;width:100%;height:760px;overflow:hidden;perspective:1450px;
-        background:radial-gradient(ellipse at 48% 48%,#24232d 0%,#121319 52%,#07080b 100%);
-        isolation:isolate;cursor:default}}
-      .prizm-scene:before{{content:"";position:absolute;inset:-5%;opacity:.24;pointer-events:none;
-        background-image:linear-gradient(#b8c4d51a 1px,transparent 1px),linear-gradient(90deg,#b8c4d51a 1px,transparent 1px);
-        background-size:42px 42px;transform:perspective(900px) rotateX(1deg);}}
-      .prizm-scene:after{{content:"";position:absolute;inset:0;pointer-events:none;z-index:9;
-        background:radial-gradient(ellipse at center,transparent 48%,#05060a55 100%)}}
-      .space-world{{position:absolute;inset:0;transform-style:preserve-3d;will-change:transform}}
-      .space-card{{position:absolute;left:var(--left);top:var(--top);width:var(--width);height:var(--height);
-        z-index:var(--order);padding:7px 7px 23px;border:1px solid #f4f6ffb8;border-radius:9px;
-        background:linear-gradient(145deg,#fff,#d9dce8 55%,#a9a9bb);
-        box-shadow:0 22px 55px #000a,0 0 24px #b8eaff24,inset 0 1px 5px #fff;
-        transform-style:preserve-3d;transform:translate3d(0,0,var(--depth)) rotate(var(--tilt));
-        animation:cardFloat var(--duration) ease-in-out var(--delay) infinite alternate;
-        will-change:translate,rotate;overflow:hidden}}
-      .space-card img{{display:block;width:100%;height:100%;object-fit:cover;border-radius:3px;background:#20232b}}
-      .space-card span{{position:absolute;left:10px;right:8px;bottom:5px;color:#34313c;font-size:8px;
-        letter-spacing:1.05px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
-      .space-card:nth-child(3n){{border-radius:3px;padding:6px 6px 20px;box-shadow:0 28px 65px #000b,0 0 30px #9de8f633}}
-      .space-card:nth-child(4n){{border-radius:15px 4px 13px 5px}}
-      .chrome-orb{{position:absolute;z-index:5;pointer-events:none;border-radius:50%;
-        background:radial-gradient(circle at 27% 22%,#fff 0 5%,#f7eaff 13%,#9deaf4 31%,#e9b0e4 53%,#777487 73%,#24232d 100%);
-        box-shadow:inset -13px -17px 25px #17162088,inset 6px 7px 14px #fff,0 18px 35px #0009;
-        animation:objectFloat 7.5s ease-in-out infinite alternate}}
-      .orb-one{{width:112px;height:112px;left:20%;top:39%;transform:translateZ(260px)}}
-      .orb-two{{width:72px;height:72px;right:11%;top:13%;animation-delay:-2.4s;transform:translateZ(310px)}}
-      .chrome-ribbon{{position:absolute;z-index:5;pointer-events:none;width:205px;height:76px;left:56%;top:73%;
-        border:13px solid transparent;border-radius:50%;transform:rotate(-24deg) translateZ(290px);
-        background:linear-gradient(#aaa0b7,#dffaff,#eab8e3) border-box;
-        -webkit-mask:linear-gradient(#000 0 0) padding-box,linear-gradient(#000 0 0);
-        -webkit-mask-composite:xor;mask-composite:exclude;filter:drop-shadow(0 8px 14px #0009);
-        animation:objectFloat 8.5s ease-in-out -3s infinite alternate}}
-      .crystal-star{{position:absolute;z-index:5;right:32%;bottom:12%;font-size:76px;color:#d9f6ff;
-        text-shadow:0 0 13px #a7eaff,0 0 35px #d5a8ec;transform:translateZ(330px) rotate(18deg);
-        animation:objectFloat 6.8s ease-in-out -1s infinite alternate}}
-      .prizm-label{{position:absolute;z-index:10;left:24px;top:20px;color:#e8e5f1;font-size:9px;
-        letter-spacing:2.5px;opacity:.76;text-shadow:0 2px 8px #000}}
-      .prizm-hint{{position:absolute;z-index:10;left:0;right:0;bottom:17px;text-align:center;
-        color:#e9e6f1;font-size:9px;letter-spacing:2.1px;opacity:.78;text-shadow:0 2px 8px #000}}
-      @keyframes cardFloat{{from{{translate:0 0;rotate:0deg}}to{{translate:var(--drift-x) var(--drift-y);rotate:var(--drift-r)}}}}
-      @keyframes objectFloat{{from{{translate:0 13px}}to{{translate:0 -19px}}}}
-      @media(max-width:760px){{.prizm-scene{{height:620px}}.space-card{{width:var(--mobile-width,31%)!important;height:25%!important}}
-        .space-card:nth-child(n+9){{display:none}}.orb-one{{width:68px;height:68px}}.orb-two{{width:46px;height:46px}}
-        .prizm-hint{{font-size:7px;letter-spacing:1.1px}}}}
-    </style></head><body>
-      <div class="prizm-scene" id="prizmScene">
-        <div class="prizm-label">PRIZM CRYSTAL　/　FLOATING IMAGE SPACE</div>
-        <div class="space-world" id="spaceWorld">{''.join(cards)}
-          <div class="chrome-orb orb-one"></div><div class="chrome-orb orb-two"></div>
-          <div class="chrome-ribbon"></div><div class="crystal-star">✧</div>
-        </div>
-        <div class="prizm-hint">MOVE YOUR CURSOR TO EXPLORE THE SPACE　↔</div>
-      </div>
-      <script>
-        const scene=document.getElementById('prizmScene');
-        const world=document.getElementById('spaceWorld');
-        let tx=0,ty=0,x=0,y=0;
-        scene.addEventListener('pointermove',e=>{{
-          const r=scene.getBoundingClientRect();
-          const nx=(e.clientX-r.left)/r.width;
-          const ny=(e.clientY-r.top)/r.height;
-          tx=(.5-ny)*17; ty=(nx-.5)*24;
-        }});
-        scene.addEventListener('pointerleave',()=>{{tx=0;ty=0}});
-        function animate(){{
-          x+=(tx-x)*.025; y+=(ty-y)*.025;
-          const t=performance.now()*.00004;
-          world.style.transform=`rotateX(${{x+Math.sin(t)*1.1}}deg) rotateY(${{y+Math.cos(t*.8)*1.5}}deg)`;
-          requestAnimationFrame(animate);
-        }}
-        animate();
-      </script></body></html>"""
-    components.html(orbit_html, height=770, scrolling=False)
+    # Keep the reference's structure: three large images, then an archive
+    # introduction at left and a clean five-column thumbnail grid at right.
+    st.markdown("""
+    <style>
+      .prizm-hero-label{font:9px Arial,sans-serif;letter-spacing:2.6px;color:#B9D8E8;
+        padding:0 0 12px;margin:4px 0 14px;border-bottom:1px solid rgba(185,216,232,.32)}
+      .prizm-archive-head{display:flex;align-items:center;gap:18px;margin:42px 0 22px;
+        color:#F1F2F5;font:13px Georgia,serif;letter-spacing:1.7px;white-space:nowrap}
+      .prizm-archive-head:after{content:"";height:1px;background:rgba(185,216,232,.38);flex:1}
+      .prizm-archive-copy{font:11px/1.9 Georgia,serif;color:rgba(241,242,245,.78);padding:8px 18px 0 0}
+      .prizm-archive-copy .small{margin-top:22px;color:#B9D8E8;font:9px/2 Arial,sans-serif;letter-spacing:1.2px}
+      .prizm-caption{font:10px Arial,sans-serif;letter-spacing:.7px;color:rgba(241,242,245,.78);
+        padding:8px 1px 0;min-height:26px}
+      [class*="st-key-prizm_hero_"] button,[class*="st-key-prizm_archive_"] button{
+        border:5px solid #E9EBEF!important;border-radius:0!important;padding:0!important;
+        min-height:0!important;box-shadow:none!important;background-repeat:no-repeat!important;
+        background-position:center!important;background-size:contain!important;background-color:#101117!important;
+      }
+      [class*="st-key-prizm_hero_"] button{height:330px!important;width:100%!important}
+      [class*="st-key-prizm_archive_"] button{height:132px!important;width:100%!important}
+      [class*="st-key-prizm_hero_"] button:hover,[class*="st-key-prizm_archive_"] button:hover{
+        outline:1px solid #B9D8E8!important;outline-offset:3px;filter:brightness(1.08)}
+      [class*="st-key-prizm_hero_"] button p,[class*="st-key-prizm_archive_"] button p{
+        font-size:0!important;line-height:0!important}
+      @media(max-width:760px){[class*="st-key-prizm_hero_"] button{height:220px!important}
+        .prizm-archive-head{margin-top:28px}}
+    </style>
+    """, unsafe_allow_html=True)
+
+    st.markdown('<div class="prizm-hero-label">SELECTED WORKS　/　ART · DESIGN · MEDIA</div>', unsafe_allow_html=True)
+    hero = selected[:3]
+    hero_cols = st.columns(3, gap="small")
+    for idx, (col, project) in enumerate(zip(hero_cols, hero)):
+        uri = project.get("image_data", "") or image_as_data_uri(project.get("image_path", ""))
+        name = html.escape(project.get("name", "UNTITLED"))
+        with col:
+            if uri:
+                st.markdown(f'<style>.st-key-prizm_hero_{idx} button{{background-image:url("{uri}")!important}}</style>', unsafe_allow_html=True)
+                if st.button("OPEN WORK", key=f"prizm_hero_{idx}", use_container_width=True):
+                    _open_exhibition_project(project, theme_name, preview)
+            st.markdown(f'<div class="prizm-caption">{idx+1:02d}　/　{name}</div>', unsafe_allow_html=True)
+
+    st.markdown('<div class="prizm-archive-head">PROJECT ARCHIVE</div>', unsafe_allow_html=True)
+    archive_left, archive_right = st.columns([1.05, 4.95], gap="large")
+    with archive_left:
+        st.markdown('<div class="prizm-archive-copy">A collection of exhibitions<br>curated by AFTERIMAGE.<div class="small">ART / DESIGN / MEDIA<br>AND MORE</div></div>', unsafe_allow_html=True)
+    with archive_right:
+        # The reference uses a compact, regular archive grid. Include all works
+        # so the archive remains populated even when only a few works exist.
+        for row_start in range(0, len(selected), 5):
+            row_projects = selected[row_start:row_start + 5]
+            cols = st.columns(5, gap="medium")
+            for offset, (col, project) in enumerate(zip(cols, row_projects)):
+                idx = row_start + offset
+                uri = project.get("image_data", "") or image_as_data_uri(project.get("image_path", ""))
+                name = html.escape(project.get("name", "UNTITLED"))
+                with col:
+                    if uri:
+                        st.markdown(f'<style>.st-key-prizm_archive_{idx} button{{background-image:url("{uri}")!important}}</style>', unsafe_allow_html=True)
+                        if st.button("OPEN WORK", key=f"prizm_archive_{idx}", use_container_width=True):
+                            _open_exhibition_project(project, theme_name, preview)
+                    st.markdown(f'<div class="prizm-caption">{idx+1:02d}　/　{name}</div>', unsafe_allow_html=True)
+
 
 def _render_native_exhibition(exhibition, selected, preview=False):
     """Render the exhibition in Streamlit; artwork selection and close stay native and reliable."""
@@ -1235,8 +1183,7 @@ def _render_native_exhibition(exhibition, selected, preview=False):
         st.markdown('<div class="theme-intro">★ PLAYER 01　/　LEVEL: ART　/　PRESS START TO VIEW</div><div class="ex-sticker">🟨　🟥　🟦　🟡　✦　★　🪙</div>', unsafe_allow_html=True)
         st.markdown(f'<div class="ex-note" style="font-family:monospace">{description or "WELCOME TO THE ART WORLD. SELECT YOUR ITEM."}</div>', unsafe_allow_html=True)
     else:
-        st.markdown('<div class="theme-intro">PRIZM CRYSTAL　/　CHROME OBJECTS　·　IRIDESCENT LIGHT　·　FLOATING WORKS</div>', unsafe_allow_html=True)
-        _render_prizm_orbit(selected)
+        _render_prizm_collage(selected, theme_name, preview)
 
     if not selected:
         st.info("전시에 등록된 작품이 없습니다.")
@@ -1292,18 +1239,8 @@ def _render_native_exhibition(exhibition, selected, preview=False):
                     st.markdown(f'<div class="ex-card-index">{sticker}　{idx+1:02d}　/　{"MEMORY" if mode=="diary" else "ITEM"}</div><div class="ex-card-caption">{html.escape(project.get("name", "UNTITLED"))}</div><div class="ex-card-desc">{html.escape(project.get("desc", "오늘의 작은 기록 ♡" if mode=="diary" else "BONUS ITEM UNLOCKED"))}</div>', unsafe_allow_html=True)
             st.markdown('<div style="height:25px"></div>', unsafe_allow_html=True)
 
-    else:  # PRIZM CRYSTAL: 3D orbit visual + clickable native work cards below.
-        st.markdown('<div style="font:10px Arial,sans-serif;letter-spacing:2px;color:#c8eefa;margin:12px 0 8px">ORBITING COLLECTION　/　SELECT A WORK BELOW TO OPEN ITS DETAILS</div>', unsafe_allow_html=True)
-        cols = st.columns(min(4, max(1, len(selected))), gap="medium")
-        for idx, project in enumerate(selected):
-            col = cols[idx % len(cols)]
-            with col:
-                uri = project.get("image_data", "") or image_as_data_uri(project.get("image_path", ""))
-                if uri:
-                    st.markdown(f'<style>.st-key-artwork_open_{idx} button{{height:155px!important;width:100%!important;background-image:url("{uri}")!important;background-size:cover!important;background-position:center!important;background-repeat:no-repeat!important;border:5px solid #dcecf2!important;border-radius:3px!important;color:transparent!important;font-size:0!important;box-shadow:0 10px 30px #080812!important}}</style>', unsafe_allow_html=True)
-                if st.button("OPEN WORK", key=f"artwork_open_{idx}", use_container_width=True):
-                    _open_exhibition_project(project, theme_name, preview)
-                st.markdown(f'<div style="font:10px Arial;color:#e8eaf2;text-align:center;margin:4px 0 16px">{idx+1:02d}　{html.escape(project.get("name", "UNTITLED"))}</div>', unsafe_allow_html=True)
+    else:  # PRIZM CRYSTAL collage is rendered above with native clickable artwork tiles.
+        pass
 
     png = _exhibition_export_png(exhibition, selected)
     st.markdown(f'<div style="border-top:1px solid {fg}55;margin-top:34px;padding-top:20px"></div>', unsafe_allow_html=True)
