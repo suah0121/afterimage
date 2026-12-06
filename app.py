@@ -208,7 +208,7 @@ def about_page():
     themes = [("BLACK & IVORY", "#F1EBDD", "#171715", "NEWSPAPER / PRINT"),
               ("PINK & SKY BLUE", "#FCEAF2", "#51445D", "DIARY / PASTEL STICKERS"),
               ("PLAYGROUND", "#1426B8", "#FFFFFF", "PIXEL / ARCADE GAME"),
-              ("PRIZM CRYSTAL", "#090A0F", "#F1F2F5", "EDITORIAL / IMAGE ARCHIVE")]
+              ("NOIR ARCHIVE", "#090A0F", "#F1F2F5", "EDITORIAL / IMAGE ARCHIVE")]
     theme_cols = st.columns(4, gap="small")
     for col, (name, bg, fg, label) in zip(theme_cols, themes):
         with col:
@@ -229,7 +229,7 @@ def about_page():
         samples = [("BLACK & IVORY", "#F1EBDD", "#171715", "NEWSPAPER / PRINT"),
                    ("PINK & SKY BLUE", "#FCEAF2", "#51445D", "DIARY / PASTEL"),
                    ("PLAYGROUND", "#1426B8", "#FFFFFF", "PIXEL / ARCADE"),
-                   ("PRIZM CRYSTAL", "#090A0F", "#F1F2F5", "EDITORIAL / IMAGE ARCHIVE")]
+                   ("NOIR ARCHIVE", "#090A0F", "#F1F2F5", "EDITORIAL / IMAGE ARCHIVE")]
         for col, (name, bg, fg, label) in zip(sample_cols, samples):
             with col:
                 st.markdown(f'<div style="height:155px;background:{bg};color:{fg};position:relative;overflow:hidden;padding:18px;border:1px solid #ccc"><div style="font:9px DM Sans,sans-serif;letter-spacing:2px">{label}</div><div style="font:27px Barlow Condensed,sans-serif;margin-top:62px">{name}</div><div style="position:absolute;width:90px;height:90px;border:1px solid currentColor;border-radius:50%;right:15px;top:38px;opacity:.35"></div></div>', unsafe_allow_html=True)
@@ -401,8 +401,8 @@ THEMES = {
         "bg": "#1426B8", "fg": "#FFFFFF", "accent": "#FFE43B",
         "font": "Arial Black, Arial, sans-serif", "mode": "pixel"
     },
-    "PRIZM CRYSTAL": {
-        "subtitle": "EDITORIAL / IMAGE ARCHIVE / SELECTED WORKS",
+    "NOIR ARCHIVE": {
+        "subtitle": "DARK EDITORIAL / IMAGE ARCHIVE / SELECTED WORKS",
         "bg": "#090A0F", "fg": "#F1F2F5", "accent": "#B9D8E8",
         "font": "Georgia, serif", "mode": "prizm"
     },
@@ -1131,7 +1131,7 @@ def _render_prizm_collage(selected, theme_name, preview=False):
 def _render_native_exhibition(exhibition, selected, preview=False):
     """Render the exhibition in Streamlit; artwork selection and close stay native and reliable."""
     theme_name = exhibition.get("theme", "BLACK & IVORY")
-    legacy_theme_map = {"WHITE SPACE": "BLACK & IVORY", "BLACK BOX": "PRIZM CRYSTAL", "COLOR FIELD": "PLAYGROUND", "EDITORIAL": "BLACK & IVORY"}
+    legacy_theme_map = {"WHITE SPACE": "BLACK & IVORY", "BLACK BOX": "NOIR ARCHIVE", "PRIZM CRYSTAL": "NOIR ARCHIVE", "COLOR FIELD": "PLAYGROUND", "EDITORIAL": "BLACK & IVORY"}
     theme_name = legacy_theme_map.get(theme_name, theme_name)
     theme = THEMES.get(theme_name, THEMES["BLACK & IVORY"])
     mode = theme.get("mode", "newspaper")
@@ -1239,7 +1239,7 @@ def _render_native_exhibition(exhibition, selected, preview=False):
                     st.markdown(f'<div class="ex-card-index">{sticker}　{idx+1:02d}　/　{"MEMORY" if mode=="diary" else "ITEM"}</div><div class="ex-card-caption">{html.escape(project.get("name", "UNTITLED"))}</div><div class="ex-card-desc">{html.escape(project.get("desc", "오늘의 작은 기록 ♡" if mode=="diary" else "BONUS ITEM UNLOCKED"))}</div>', unsafe_allow_html=True)
             st.markdown('<div style="height:25px"></div>', unsafe_allow_html=True)
 
-    else:  # PRIZM CRYSTAL collage is rendered above with native clickable artwork tiles.
+    else:  # NOIR ARCHIVE collage is rendered above with native clickable artwork tiles.
         pass
 
     png = _exhibition_export_png(exhibition, selected)
