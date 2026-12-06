@@ -225,10 +225,11 @@ def about_page():
                 st.image(project["image_path"], use_container_width=True)
                 st.caption(project.get("name", "UNTITLED"))
     else:
-        sample_cols = st.columns(3, gap="small")
+        sample_cols = st.columns(4, gap="small")
         samples = [("BLACK & IVORY", "#F1EBDD", "#171715", "NEWSPAPER / PRINT"),
                    ("PINK & SKY BLUE", "#FCEAF2", "#51445D", "DIARY / PASTEL"),
-                   ("PLAYGROUND", "#1426B8", "#FFFFFF", "PIXEL / ARCADE")]
+                   ("PLAYGROUND", "#1426B8", "#FFFFFF", "PIXEL / ARCADE"),
+                   ("PRIZM CRYSTAL", "#25252D", "#F7F4FA", "CHROME / 3D ORBIT")]
         for col, (name, bg, fg, label) in zip(sample_cols, samples):
             with col:
                 st.markdown(f'<div style="height:155px;background:{bg};color:{fg};position:relative;overflow:hidden;padding:18px;border:1px solid #ccc"><div style="font:9px DM Sans,sans-serif;letter-spacing:2px">{label}</div><div style="font:27px Barlow Condensed,sans-serif;margin-top:62px">{name}</div><div style="position:absolute;width:90px;height:90px;border:1px solid currentColor;border-radius:50%;right:15px;top:38px;opacity:.35"></div></div>', unsafe_allow_html=True)
@@ -607,7 +608,8 @@ def project_detail_page():
       [data-testid=\"stHeader\"] {{background:{detail_theme['bg']} !important;}}
       .block-container {{padding:2rem 4vw 3rem !important;}}
       .stMarkdown, .stMarkdown p, .stCaption {{color:{detail_theme['fg']} !important;}}
-      .stButton>button {{border-color:{detail_theme['accent']} !important;color:{detail_theme['fg']} !important;}}
+      .stButton>button {{border-color:{detail_theme['accent']} !important;color:{detail_theme['fg']} !important;transition:all .2s ease !important;}}
+      .stButton>button:hover,.stButton>button:focus-visible {{background:{detail_theme['accent']} !important;border-color:{detail_theme['accent']} !important;color:{detail_theme['bg']} !important;box-shadow:0 0 0 2px {detail_theme['accent']}44 !important;}}
     </style>""", unsafe_allow_html=True)
     render_navigation("PROJECT ARCHIVE / DETAIL")
     projects = load_projects()
@@ -1058,67 +1060,85 @@ def _exhibition_export_png(exhibition, selected):
 
 
 def _render_prizm_orbit(selected):
-    """A small isolated visual component: pointer-drag rotates the 3D image ring; app routing stays native."""
+    """Render a continuously rotating 3D orbit controlled by pointer position (not dragging)."""
     cards = []
-    for project in selected[:10]:
+    for project in selected[:12]:
         uri = project.get("image_data", "") or image_as_data_uri(project.get("image_path", ""))
         if uri:
-            cards.append(f'<div class="orbit-card"><img src="{uri}" alt="artwork"></div>')
+            name = html.escape(project.get("name", "ARTWORK"))
+            cards.append(f'<div class="orbit-card"><img src="{uri}" alt="{name}"><span>{name}</span></div>')
     if not cards:
+        st.info("전시에 표시할 작품 이미지가 없습니다.")
         return
-    count = len(cards)
     first_uri = selected[0].get("image_data", "") or image_as_data_uri(selected[0].get("image_path", ""))
     last_uri = selected[-1].get("image_data", "") or image_as_data_uri(selected[-1].get("image_path", ""))
-    top_bottom = (f'<img class="fixed-photo fixed-top" src="{first_uri}" alt="top artwork">' if first_uri else '') + (f'<img class="fixed-photo fixed-bottom" src="{last_uri}" alt="bottom artwork">' if last_uri else '')
-    orbit_html = f"""<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>
+    top_bottom = ((f'<img class="fixed-photo fixed-top" src="{first_uri}" alt="floating artwork">' if first_uri else '') +
+                  (f'<img class="fixed-photo fixed-bottom" src="{last_uri}" alt="floating artwork">' if last_uri else ''))
+    orbit_html = f"""<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>
       *{{box-sizing:border-box}}html,body{{margin:0;width:100%;height:100%;overflow:hidden;background:transparent}}
-      .scene{{height:420px;width:100%;display:flex;align-items:center;justify-content:center;perspective:1100px;cursor:grab;touch-action:pan-y;user-select:none}}
-      .scene:active{{cursor:grabbing}}.ring{{position:relative;width:170px;height:220px;transform-style:preserve-3d;will-change:transform;}}
-      .orbit-card{{position:absolute;inset:0;width:170px;height:220px;padding:8px;border:1px solid #d6eaffaa;background:linear-gradient(135deg,#ffffffbb,#9bd7ed33 45%,#e4b7df66);box-shadow:0 12px 35px #05050b77, inset 0 0 20px #fff8;backface-visibility:hidden;border-radius:8px;}}
-      .orbit-card img{{width:100%;height:100%;object-fit:cover;border-radius:4px;display:block}}
-      .float-orb{{position:absolute;width:70px;height:70px;border-radius:50%;background:radial-gradient(circle at 30% 25%,#fff 0,#d8c9ff 18%,#80d9e8 43%,#f1a9d8 65%,#777 100%);filter:drop-shadow(0 12px 15px #0008);top:18%;left:13%;animation:float 5s ease-in-out infinite alternate}}
-      .float-star{{position:absolute;right:13%;bottom:17%;font-size:55px;color:#dcecf6;text-shadow:0 5px 20px #a4cde8;animation:float 4s ease-in-out infinite alternate-reverse}}
-      .fixed-photo{{position:absolute;width:95px;height:110px;object-fit:cover;border:5px solid #ffffff88;box-shadow:0 12px 25px #0008;z-index:2}}
-      .fixed-top{{top:12px;left:calc(50% - 250px);transform:rotate(-9deg)}}.fixed-bottom{{bottom:18px;right:calc(50% - 255px);transform:rotate(8deg)}}
-      @keyframes float{{to{{transform:translateY(-18px) rotate(18deg)}}}}
-      .hint{{position:absolute;bottom:8px;left:0;right:0;text-align:center;color:#e8e5f2;font:10px Arial;letter-spacing:2px;opacity:.75}}
-    </style></head><body><div class="scene" id="scene">{top_bottom}<div class="float-orb"></div><div class="float-star">✧</div><div class="ring" id="ring">{''.join(cards)}</div><div class="hint">DRAG TO ROTATE　↔</div></div>
+      .scene{{height:590px;width:100%;position:relative;display:flex;align-items:center;justify-content:center;perspective:1450px;overflow:hidden;user-select:none}}
+      .scene:before{{content:'';position:absolute;inset:5% 8%;border-radius:50%;background:radial-gradient(ellipse,#b5dff522 0%,#d9a8e522 35%,transparent 72%);filter:blur(24px)}}
+      .ring{{position:relative;width:245px;height:315px;transform-style:preserve-3d;will-change:transform}}
+      .orbit-card{{position:absolute;inset:0;width:245px;height:315px;padding:9px 9px 28px;border:1px solid #e9f7ffcc;background:linear-gradient(145deg,#ffffffed,#a8d9e8aa 38%,#dca9d5aa 72%,#777987);box-shadow:0 18px 45px #0009,inset 0 0 22px #fff9;backface-visibility:hidden;border-radius:5px;overflow:hidden}}
+      .orbit-card img{{width:100%;height:100%;object-fit:cover;display:block;border:1px solid #ffffff99}}
+      .orbit-card span{{position:absolute;left:12px;right:12px;bottom:7px;color:#33333b;font:9px Arial,sans-serif;letter-spacing:1.4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
+      .orbit-card:first-child{{box-shadow:0 25px 70px #000b,0 0 36px #b9e9f288,inset 0 0 25px #fff}}
+      .float-object{{position:absolute;z-index:3;pointer-events:none;filter:drop-shadow(0 18px 22px #0008);animation:prizmFloat 6s ease-in-out infinite alternate}}
+      .orb-a{{width:92px;height:92px;left:calc(50% - 360px);top:20%;border-radius:50%;background:radial-gradient(circle at 28% 22%,#fff 0 7%,#d9caff 20%,#83dce9 43%,#e7a8d7 66%,#666 100%);box-shadow:inset -12px -15px 24px #24243288,inset 7px 6px 15px #fff}}
+      .orb-b{{width:68px;height:68px;right:calc(50% - 365px);bottom:19%;border-radius:24% 76% 60% 40%;background:linear-gradient(135deg,#fff,#a7e6ef 32%,#dca8e8 65%,#555);transform:rotate(28deg);animation-delay:-2s}}
+      .crystal{{position:absolute;right:calc(50% - 300px);top:17%;font-size:70px;color:#d8f5ff;text-shadow:0 0 18px #a4e7f6,0 10px 24px #0009;animation:prizmFloat 5s ease-in-out infinite alternate-reverse}}
+      .fixed-photo{{position:absolute;width:112px;height:138px;object-fit:cover;padding:7px 7px 19px;background:linear-gradient(135deg,#fff,#b9c7d1,#e7c5e3);box-shadow:0 15px 30px #0009;z-index:4;opacity:.9}}
+      .fixed-top{{top:12px;left:calc(50% - 330px);transform:rotate(-10deg)}}.fixed-bottom{{bottom:14px;right:calc(50% - 325px);transform:rotate(9deg)}}
+      @keyframes prizmFloat{{from{{translate:0 9px;rotate:-5deg}}to{{translate:0 -15px;rotate:7deg}}}}
+      .orbit-hint{{position:absolute;bottom:9px;left:0;right:0;text-align:center;color:#e7eaf4;font:10px Arial,sans-serif;letter-spacing:2.4px;text-shadow:0 2px 10px #000;opacity:.85}}
+      @media(max-width:760px){{.scene{{height:480px}}.ring{{transform:scale(.7)}}.fixed-photo{{width:72px;height:90px}}.fixed-top{{left:5%}}.fixed-bottom{{right:5%}}.orb-a{{left:5%;width:58px;height:58px}}.orb-b{{right:5%;width:45px;height:45px}}.crystal{{right:7%;font-size:45px}}}}
+    </style></head><body><div class="scene" id="scene">{top_bottom}<div class="float-object orb-a"></div><div class="float-object orb-b"></div><div class="crystal">✧</div><div class="ring" id="ring">{''.join(cards)}</div><div class="orbit-hint">MOVE CURSOR LEFT / RIGHT TO ROTATE　↔</div></div>
     <script>
-      const ring=document.getElementById('ring'), scene=document.getElementById('scene');
-      const cards=[...ring.children], step=360/Math.max(1,cards.length);let angle=0,down=false,last=0;
-      cards.forEach((card,i)=>{{card.style.transform=`rotateY(${{i*step}}deg) translateZ(330px)`;}});
-      function paint(){{ring.style.transform=`rotateY(${{angle}}deg)`;}}
-      scene.addEventListener('pointerdown',e=>{{down=true;last=e.clientX;scene.setPointerCapture(e.pointerId)}});
-      scene.addEventListener('pointermove',e=>{{if(!down)return;angle+=(e.clientX-last)*.55;last=e.clientX;paint()}});
-      scene.addEventListener('pointerup',()=>down=false);scene.addEventListener('pointercancel',()=>down=false);paint();
+      const scene=document.getElementById('scene'), ring=document.getElementById('ring');
+      const cards=[...ring.children], step=360/Math.max(1,cards.length);
+      let angle=0, speed=.12, targetSpeed=.12, pointerActive=false;
+      cards.forEach((card,i)=>{{card.style.transform=`rotateY(${{i*step}}deg) translateZ(390px) ${{i===0?'scale(1.16)':''}}`}});
+      scene.addEventListener('pointermove',e=>{{
+        const rect=scene.getBoundingClientRect();
+        const x=Math.max(0,Math.min(1,(e.clientX-rect.left)/rect.width));
+        // Center = slow automatic drift; left/right edges gently steer and accelerate the orbit.
+        targetSpeed=.12+(x-.5)*.72;
+        pointerActive=true;
+      }});
+      scene.addEventListener('pointerleave',()=>{{targetSpeed=.12;pointerActive=false}});
+      function tick(){{speed+=(targetSpeed-speed)*.035;angle+=speed;ring.style.transform=`rotateY(${{angle}}deg)`;requestAnimationFrame(tick)}}
+      tick();
     </script></body></html>"""
-    components.html(orbit_html, height=430, scrolling=False)
-
+    components.html(orbit_html, height=600, scrolling=False)
 
 def _render_native_exhibition(exhibition, selected, preview=False):
-    """Render exhibitions in the Streamlit page so every artwork and exit is a native button."""
+    """Render the exhibition in Streamlit; artwork selection and close stay native and reliable."""
     theme_name = exhibition.get("theme", "BLACK & IVORY")
     legacy_theme_map = {"WHITE SPACE": "BLACK & IVORY", "BLACK BOX": "PRIZM CRYSTAL", "COLOR FIELD": "PLAYGROUND", "EDITORIAL": "BLACK & IVORY"}
     theme_name = legacy_theme_map.get(theme_name, theme_name)
     theme = THEMES.get(theme_name, THEMES["BLACK & IVORY"])
     mode = theme.get("mode", "newspaper")
+    bg, fg, accent = theme["bg"], theme["fg"], theme["accent"]
+
     st.markdown(f"""
     <style>
-      html,body,[data-testid="stAppViewContainer"]{{background:{theme['bg']}!important;color:{theme['fg']}!important}}
+      html,body,[data-testid="stAppViewContainer"]{{background:{bg}!important;color:{fg}!important}}
       [data-testid="stHeader"]{{background:transparent!important}}
       .block-container{{max-width:1500px!important;padding:1.2rem 4vw 3rem!important}}
-      .ex-topline{{border-bottom:1px solid {theme['fg']}66;padding:8px 0 14px;display:flex;justify-content:space-between;font:10px Arial;letter-spacing:2px;color:{theme['fg']}}}
-      .ex-title{{font:normal clamp(38px,6vw,76px)/.98 {theme['font']};color:{theme['fg']};margin:30px 0 10px}}
-      .ex-meta{{font:11px/1.8 Arial;color:{theme['fg']};opacity:.75;max-width:680px;margin-bottom:25px}}
-      .ex-note{{padding:18px 0;border-top:1px solid {theme['fg']}55;border-bottom:1px solid {theme['fg']}55;font:italic 13px/1.8 Georgia,serif;color:{theme['fg']};margin:15px 0 28px}}
-      .st-key-ex_close button{{min-height:32px!important;width:42px!important;font-size:20px!important;border:1px solid {theme['fg']}!important;background:transparent!important;color:{theme['fg']}!important}}
-      .st-key-ex_save_png button,.st-key-ex_share_html button{{border:1px solid {theme['accent']}!important;color:{theme['fg']}!important}}
-      .st-key-ex_save_png button:hover,.st-key-ex_share_html button:hover{{background:{theme['accent']}!important;color:#171717!important}}
-      .ex-card-caption{{font:12px Georgia,serif;color:{theme['fg']};padding:7px 2px 2px}}
-      .ex-card-desc{{font:10px/1.6 Arial,sans-serif;color:{theme['fg']};opacity:.72;padding:0 2px 8px}}
-      .ex-sticker{{font-size:27px;letter-spacing:12px;opacity:.65;margin:8px 0 20px}}
-      .pixel-label{{display:inline-block;background:#ffe43b;color:#1426b8;padding:7px 12px;font:bold 11px monospace;box-shadow:4px 4px 0 #e53a35}}
-      .prizm-panel{{background:radial-gradient(ellipse at 30% 20%,#e8a9dc55,transparent 35%),radial-gradient(ellipse at 70% 75%,#73d9ed55,transparent 40%),linear-gradient(135deg,#25252d,#777783 48%,#1a1a22);border:1px solid #c7e8f4;padding:24px;color:#fff;box-shadow:inset 0 0 60px #d8c6ff33}}
+      .ex-topline{{border-bottom:1px solid {fg}66;padding:8px 0 14px;display:flex;justify-content:space-between;font:10px Arial;letter-spacing:2px;color:{fg}}}
+      .ex-title{{font:normal clamp(40px,6vw,82px)/.98 {theme['font']};color:{fg};margin:30px 0 10px}}
+      .ex-meta{{font:11px/1.8 Arial;color:{fg};opacity:.75;max-width:760px;margin-bottom:25px}}
+      .ex-note{{padding:18px 0;border-top:1px solid {fg}55;border-bottom:1px solid {fg}55;font:italic 13px/1.9 Georgia,serif;color:{fg};margin:15px 0 28px;max-width:900px}}
+      .st-key-ex_close button{{min-height:34px!important;width:42px!important;font-size:21px!important;border:1px solid {fg}!important;background:transparent!important;color:{fg}!important;border-radius:0!important}}
+      .st-key-ex_close button:hover{{background:{accent}!important;color:{bg}!important;border-color:{accent}!important}}
+      .ex-card-caption{{font:12px Georgia,serif;color:{fg};padding:8px 2px 2px}}
+      .ex-card-desc{{font:10px/1.65 Arial,sans-serif;color:{fg};opacity:.76;padding:2px 2px 8px}}
+      .ex-card-index{{font:9px Arial,sans-serif;letter-spacing:2px;color:{accent};padding-top:8px}}
+      .ex-sticker{{font-size:27px;letter-spacing:12px;opacity:.78;margin:8px 0 20px}}
+      .theme-intro{{font:10px Arial,sans-serif;letter-spacing:2.5px;color:{accent};margin:18px 0 10px}}
+      .st-key-ex_save_png button,.st-key-ex_share_link button{{border:1px solid {accent}!important;color:{fg}!important;background:transparent!important;border-radius:0!important}}
+      .st-key-ex_save_png button:hover,.st-key-ex_share_link button:hover{{background:{accent}!important;color:{bg}!important}}
+      .st-key-ex_save_png button:focus,.st-key-ex_share_link button:focus{{outline-color:{accent}!important}}
       @media(max-width:760px){{.block-container{{padding:1rem!important}}.ex-title{{font-size:42px}}}}
     </style>
     """, unsafe_allow_html=True)
@@ -1135,53 +1155,89 @@ def _render_native_exhibition(exhibition, selected, preview=False):
             st.rerun()
 
     st.markdown(f'<div class="ex-title">{html.escape(exhibition.get("title", "UNTITLED"))}</div><div class="ex-meta">{html.escape(exhibition.get("artist", "ARTIST"))}　/　{html.escape(theme["subtitle"])}</div>', unsafe_allow_html=True)
-    if mode == "newspaper":
-        st.markdown(f'<div class="ex-note"><b>EXHIBITION NOTE</b><br>{html.escape(exhibition.get("description", ""))}</div>', unsafe_allow_html=True)
-    elif mode == "diary":
-        st.markdown('<div class="ex-sticker">♡　✦　☁　୨୧　☆　♡</div>', unsafe_allow_html=True)
-        st.markdown(f'<div class="ex-note">dear diary,　{html.escape(exhibition.get("description", "오늘의 작품들을 기록합니다."))}</div>', unsafe_allow_html=True)
-    elif mode == "pixel":
-        st.markdown('<div class="pixel-label">★ PLAYER 01　/　LEVEL: ART</div><div class="ex-sticker">🟨　🟥　🟦　🟡　✦</div>', unsafe_allow_html=True)
-        st.markdown(f'<div class="ex-note" style="font-family:monospace">{html.escape(exhibition.get("description", "PRESS START TO VIEW"))}</div>', unsafe_allow_html=True)
-    else:
-        st.markdown('<div class="prizm-panel"><div style="letter-spacing:4px;font-size:10px">PRIZM CRYSTAL　/　HOLOGRAPHIC ORBIT</div><div style="font-size:25px;margin:10px 0">CHROME OBJECTS　·　IRIDESCENT LIGHT　·　FLOATING WORKS</div></div>', unsafe_allow_html=True)
-        _render_prizm_orbit(selected)
 
+    description = html.escape(exhibition.get("description", ""))
     if mode == "newspaper":
-        st.markdown('<div style="font:10px Georgia,serif;letter-spacing:3px;border-bottom:2px solid currentColor;padding:8px 0">THE AFTERIMAGE GAZETTE　　/　　ART & CULTURE</div>', unsafe_allow_html=True)
+        st.markdown(f'<div class="theme-intro">THE AFTERIMAGE GAZETTE　/　ART & CULTURE　/　SPECIAL EDITION</div><div class="ex-note"><b>EXHIBITION EDITORIAL</b><br>{description}</div>', unsafe_allow_html=True)
     elif mode == "diary":
-        st.markdown('<div style="font:11px Georgia,serif;color:#8b7395">MY LITTLE ART DIARY　✿　TODAY’S COLLECTION</div>', unsafe_allow_html=True)
+        st.markdown('<div class="ex-sticker">♡　✦　☁　୨୧　☆　♡　☁　✧</div>', unsafe_allow_html=True)
+        st.markdown(f'<div class="ex-note">dear diary,　{description or "오늘의 작품들을 작은 페이지에 기록합니다."}　♡</div>', unsafe_allow_html=True)
+    elif mode == "pixel":
+        st.markdown('<div class="theme-intro">★ PLAYER 01　/　LEVEL: ART　/　PRESS START TO VIEW</div><div class="ex-sticker">🟨　🟥　🟦　🟡　✦　★　🪙</div>', unsafe_allow_html=True)
+        st.markdown(f'<div class="ex-note" style="font-family:monospace">{description or "WELCOME TO THE ART WORLD. SELECT YOUR ITEM."}</div>', unsafe_allow_html=True)
+    else:
+        st.markdown('<div class="theme-intro">PRIZM CRYSTAL　/　CHROME OBJECTS　·　IRIDESCENT LIGHT　·　FLOATING WORKS</div>', unsafe_allow_html=True)
+        _render_prizm_orbit(selected)
 
     if not selected:
         st.info("전시에 등록된 작품이 없습니다.")
-    else:
-        # Render native Streamlit image buttons; no iframe or external URL navigation.
-        cols_count = 3 if mode in ("newspaper", "pixel") else 2
-        cols = st.columns(cols_count, gap="large")
+    elif mode == "newspaper":
+        st.markdown('<div style="font:10px Georgia,serif;letter-spacing:3px;border-bottom:2px solid currentColor;padding:10px 0;margin:12px 0 22px">THE AFTERIMAGE GAZETTE　　/　　SELECTED ARTWORKS</div>', unsafe_allow_html=True)
+        # Newspaper: clean editorial rows with image and a compact article beside it.
         for idx, project in enumerate(selected):
-            with cols[idx % cols_count]:
+            left, right = st.columns([1.35, 1], gap="large") if idx % 2 == 0 else st.columns([1, 1.35], gap="large")
+            image_col, text_col = (left, right) if idx % 2 == 0 else (right, left)
+            uri = project.get("image_data", "") or image_as_data_uri(project.get("image_path", ""))
+            with image_col:
+                if uri:
+                    st.markdown(f'<style>.st-key-artwork_open_{idx} button{{height:300px!important;width:100%!important;background-image:url("{uri}")!important;background-size:contain!important;background-position:center!important;background-repeat:no-repeat!important;background-color:#e5dfd2!important;border:1px solid #171715!important;border-radius:0!important;color:transparent!important;font-size:0!important;box-shadow:5px 5px 0 #c9c0b0!important}}.st-key-artwork_open_{idx} button:hover{{outline:2px solid {accent}!important;outline-offset:4px;filter:contrast(1.08)}} </style>', unsafe_allow_html=True)
+                if st.button("OPEN WORK", key=f"artwork_open_{idx}", use_container_width=True):
+                    _open_exhibition_project(project, theme_name, preview)
+                st.markdown(f'<div class="ex-card-index">PLATE　{idx+1:02d}</div>', unsafe_allow_html=True)
+            with text_col:
+                st.markdown(f'<div style="border-top:1px solid {fg};padding-top:16px;margin-top:14px;font:10px Georgia,serif;letter-spacing:2px">ART REVIEW　/　{html.escape(project.get("category", "WORK"))}</div><div style="font:27px Georgia,serif;margin:18px 0 10px;color:{fg}">{html.escape(project.get("name", "UNTITLED"))}</div><div style="font:12px/2 Georgia,serif;color:{fg};opacity:.82">{html.escape(project.get("desc", "작품에 대한 설명이 등록되지 않았습니다."))}</div><div style="margin-top:20px;border-top:1px solid {fg}55;padding-top:10px;font:9px Arial,sans-serif;letter-spacing:1.5px">AFTERIMAGE.　/　{idx+1:02d}</div>', unsafe_allow_html=True)
+            st.markdown(f'<div style="border-bottom:1px solid {fg}55;margin:20px 0 30px"></div>', unsafe_allow_html=True)
+
+    elif mode in ("diary", "pixel"):
+        if mode == "diary":
+            st.markdown('<div style="font:11px Georgia,serif;color:#8b7395;letter-spacing:2px;margin:10px 0 22px">MY LITTLE ART DIARY　✿　TODAY’S COLLECTION　୨୧</div>', unsafe_allow_html=True)
+            patterns = [[1.0, 1.18, .86], [.82, 1.12, 1.0], [1.18, .88, 1.0]]
+        else:
+            st.markdown('<div style="font:bold 11px monospace;color:#ffe43b;letter-spacing:2px;margin:10px 0 22px">▣ WORLD 01-01　/　ARTWORK ITEMS　/　★ BONUS STAGE</div>', unsafe_allow_html=True)
+            patterns = [[1.15, .85, 1.0], [.82, 1.18, .95], [1.0, .8, 1.2]]
+        for row_start in range(0, len(selected), 3):
+            row_projects = selected[row_start:row_start+3]
+            weights = patterns[(row_start // 3) % len(patterns)][:len(row_projects)]
+            cols = st.columns(weights, gap="large")
+            for col, project in zip(cols, row_projects):
+                idx = selected.index(project)
+                uri = project.get("image_data", "") or image_as_data_uri(project.get("image_path", ""))
+                with col:
+                    rotate = [-3, 2.5, -1.5, 3.5, -2.5, 1.5][idx % 6]
+                    if mode == "diary":
+                        radius = ["48% 52% 45% 55%", "18px", "42% 58% 60% 40%", "12px"][idx % 4]
+                        shadow = "8px 10px 0 #b9dcec, 0 18px 28px #a88da522"
+                        border = "7px solid #fffdf9"
+                        clip = "none"
+                        sticker = ["♡", "✦", "☁", "୨୧", "☆", "✿"][idx % 6]
+                    else:
+                        radius = "0"
+                        shadow = "8px 8px 0 #ffe43b, 13px 13px 0 #e83d3d"
+                        border = "5px solid #ffe43b"
+                        clip = "polygon(0 7px,7px 7px,7px 0,calc(100% - 7px) 0,calc(100% - 7px) 7px,100% 7px,100% calc(100% - 7px),calc(100% - 7px) calc(100% - 7px),calc(100% - 7px) 100%,7px 100%,7px calc(100% - 7px),0 calc(100% - 7px))"
+                        sticker = ["★", "🪙", "✦", "◆", "★", "●"][idx % 6]
+                    if uri:
+                        st.markdown(f'<style>.st-key-artwork_open_{idx} button{{height:{245 if mode=="diary" else 255}px!important;width:100%!important;background-image:url("{uri}")!important;background-size:cover!important;background-position:center!important;background-repeat:no-repeat!important;background-color:{bg}!important;border:{border}!important;border-radius:{radius}!important;clip-path:{clip}!important;color:transparent!important;font-size:0!important;box-shadow:{shadow}!important;transform:rotate({rotate}deg)!important;transition:transform .25s,filter .25s!important}}.st-key-artwork_open_{idx} button:hover{{transform:rotate(0deg) translateY(-7px) scale(1.025)!important;filter:saturate(1.12) brightness(1.04)!important;outline:3px solid {accent}!important;outline-offset:4px}}</style>', unsafe_allow_html=True)
+                    if st.button("OPEN WORK", key=f"artwork_open_{idx}", use_container_width=True):
+                        _open_exhibition_project(project, theme_name, preview)
+                    st.markdown(f'<div class="ex-card-index">{sticker}　{idx+1:02d}　/　{"MEMORY" if mode=="diary" else "ITEM"}</div><div class="ex-card-caption">{html.escape(project.get("name", "UNTITLED"))}</div><div class="ex-card-desc">{html.escape(project.get("desc", "오늘의 작은 기록 ♡" if mode=="diary" else "BONUS ITEM UNLOCKED"))}</div>', unsafe_allow_html=True)
+            st.markdown('<div style="height:25px"></div>', unsafe_allow_html=True)
+
+    else:  # PRIZM CRYSTAL: 3D orbit visual + clickable native work cards below.
+        st.markdown('<div style="font:10px Arial,sans-serif;letter-spacing:2px;color:#c8eefa;margin:12px 0 8px">ORBITING COLLECTION　/　SELECT A WORK BELOW TO OPEN ITS DETAILS</div>', unsafe_allow_html=True)
+        cols = st.columns(min(4, max(1, len(selected))), gap="medium")
+        for idx, project in enumerate(selected):
+            col = cols[idx % len(cols)]
+            with col:
                 uri = project.get("image_data", "") or image_as_data_uri(project.get("image_path", ""))
                 if uri:
-                    st.markdown(f'<style>.st-key-artwork_open_{idx} button{{height:230px!important;width:100%!important;background-image:url("{uri}")!important;background-size:cover!important;background-position:center!important;background-repeat:no-repeat!important;border:4px solid {theme["accent"] if mode == "pixel" else theme["fg"]}55!important;border-radius:{"50%" if mode == "diary" and idx%3==0 else "2px"}!important;clip-path:{"polygon(0 8px,8px 8px,8px 0,calc(100% - 8px) 0,calc(100% - 8px) 8px,100% 8px,100% calc(100% - 8px),calc(100% - 8px) calc(100% - 8px),calc(100% - 8px) 100%,8px 100%,8px calc(100% - 8px),0 calc(100% - 8px))" if mode == "pixel" else "none"}!important;color:transparent!important;box-shadow:{"5px 5px 0 #9BCFE7" if mode == "diary" else "0 8px 24px #0002"}!important}}.st-key-artwork_open_{idx} button:hover{{filter:brightness(1.08);transform:translateY(-3px)}}</style>', unsafe_allow_html=True)
-                else:
-                    st.markdown(f'<div style="height:230px;border:1px dashed {theme["fg"]};display:grid;place-items:center">NO IMAGE</div>', unsafe_allow_html=True)
-                if st.button("OPEN WORK　↗", key=f"artwork_open_{idx}", use_container_width=True):
-                    st.session_state.selected_project_id = project.get("id")
-                    st.session_state.selected_project = project.get("name", "")
-                    st.session_state.selected_project_snapshot = project
-                    st.session_state.selected_exhibition_theme = theme_name
-                    st.session_state.project_detail_return = "exhibition_preview" if preview else "exhibition_view"
-                    st.session_state.page = "project_detail"
-                    st.rerun()
-                st.markdown(f'<div class="ex-card-caption">{idx+1:02d}　{html.escape(project.get("name", "UNTITLED"))}</div><div class="ex-card-desc">{html.escape(project.get("desc", ""))}</div>', unsafe_allow_html=True)
-                if mode == "newspaper":
-                    st.caption("ART REVIEW　/　" + str(project.get("category", "WORK")))
-                elif mode == "diary":
-                    st.caption("dear diary,　오늘의 기록 ♡")
-                elif mode == "pixel":
-                    st.caption("★ ITEM　" + str(idx+1).zfill(2))
+                    st.markdown(f'<style>.st-key-artwork_open_{idx} button{{height:155px!important;width:100%!important;background-image:url("{uri}")!important;background-size:cover!important;background-position:center!important;background-repeat:no-repeat!important;border:5px solid #dcecf2!important;border-radius:3px!important;color:transparent!important;font-size:0!important;box-shadow:0 10px 30px #080812!important}}</style>', unsafe_allow_html=True)
+                if st.button("OPEN WORK", key=f"artwork_open_{idx}", use_container_width=True):
+                    _open_exhibition_project(project, theme_name, preview)
+                st.markdown(f'<div style="font:10px Arial;color:#e8eaf2;text-align:center;margin:4px 0 16px">{idx+1:02d}　{html.escape(project.get("name", "UNTITLED"))}</div>', unsafe_allow_html=True)
 
     png = _exhibition_export_png(exhibition, selected)
+    st.markdown(f'<div style="border-top:1px solid {fg}55;margin-top:34px;padding-top:20px"></div>', unsafe_allow_html=True)
     st.download_button("DOWNLOAD EXHIBITION IMAGE　↓", data=png,
                        file_name=(re.sub(r"[^a-zA-Z0-9가-힣_-]+", "_", exhibition.get("title", "afterimage")) + ".png"),
                        mime="image/png", key="ex_save_png", use_container_width=True)
@@ -1197,6 +1253,16 @@ def _render_native_exhibition(exhibition, selected, preview=False):
         st.text_input("SHARE URL", value=share_url, help="링크를 복사해 공유하세요.")
     st.markdown('<div style="font:10px/1.8 Arial,sans-serif;opacity:.65;margin:12px 0">전시 포스터 이미지를 저장할 수 있습니다. 공유 링크는 앱에 저장된 전시 데이터가 배포 서버에 유지되는 환경에서 사용할 수 있습니다.</div>', unsafe_allow_html=True)
 
+
+def _open_exhibition_project(project, theme_name, preview):
+    """Keep the selected artwork and its source exhibition in Streamlit session state."""
+    st.session_state.selected_project_id = project.get("id")
+    st.session_state.selected_project = project.get("name", "")
+    st.session_state.selected_project_snapshot = project
+    st.session_state.selected_exhibition_theme = theme_name
+    st.session_state.project_detail_return = "exhibition_preview" if preview else "exhibition_view"
+    st.session_state.page = "project_detail"
+    st.rerun()
 
 def exhibition_preview_page():
     draft = st.session_state.get("exhibition_draft")
