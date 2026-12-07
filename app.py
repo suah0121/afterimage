@@ -506,7 +506,8 @@ def studio_page():
                       </div>
                     </div>
                     """, unsafe_allow_html=True)
-                    if st.button("OPEN PROJECT  ↗", key="open_" + str(project.get("id", project.get("name"))), use_container_width=True):
+                    project_key = str(project.get("id", project.get("name", "project")))
+                    if st.button("OPEN PROJECT  ↗", key="open_" + project_key, use_container_width=True):
                         st.session_state.selected_project_id = project.get("id")
                         st.session_state.selected_project = project.get("name")
                         st.session_state.selected_project_snapshot = project
@@ -514,6 +515,44 @@ def studio_page():
                         st.session_state.project_detail_return = "studio"
                         st.session_state.page = "project_detail"
                         st.rerun()
+
+                    # 작품 삭제는 확인 단계를 거쳐 실행한다.
+                    if st.button("DELETE PROJECT", key="delete_project_" + project_key, use_container_width=True):
+                        st.session_state.pending_project_delete = project_key
+                        st.rerun()
+
+                    if st.session_state.get("pending_project_delete") == project_key:
+                        st.warning(f'“{project.get("name", "UNTITLED")}” 작품을 정말 삭제할까요? 삭제한 작품은 MY STUDIO에서 사라집니다.')
+                        confirm_col, cancel_col = st.columns(2)
+                        with confirm_col:
+                            if st.button("YES, DELETE", key="confirm_delete_project_" + project_key, use_container_width=True):
+                                current_projects = load_projects()
+                                target = next((item for item in current_projects
+                                               if str(item.get("id", item.get("name", "project"))) == project_key), None)
+                                remaining_projects = [item for item in current_projects
+                                                      if str(item.get("id", item.get("name", "project"))) != project_key]
+                                save_projects(remaining_projects)
+
+                                # 업로드 폴더 안의 해당 작품 이미지 파일만 함께 삭제한다.
+                                if target:
+                                    image_path = target.get("image_path", "")
+                                    upload_root = os.path.realpath("uploaded_projects")
+                                    resolved_path = os.path.realpath(image_path) if image_path else ""
+                                    if (resolved_path and os.path.isfile(resolved_path)
+                                            and os.path.commonpath([upload_root, resolved_path]) == upload_root):
+                                        try:
+                                            os.remove(resolved_path)
+                                        except OSError:
+                                            pass
+
+                                st.session_state.pending_project_delete = None
+                                st.session_state.selected_project_id = None
+                                st.session_state.selected_project_snapshot = None
+                                st.rerun()
+                        with cancel_col:
+                            if st.button("CANCEL", key="cancel_delete_project_" + project_key, use_container_width=True):
+                                st.session_state.pending_project_delete = None
+                                st.rerun()
 
     # Saved exhibitions are listed separately from the project archive.
     st.markdown('<div style="border-top:1px solid #deded8;margin-top:55px;padding-top:28px"></div>', unsafe_allow_html=True)
